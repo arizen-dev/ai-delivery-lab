@@ -9,6 +9,7 @@
 | Should a model be in the product at all? | [Compare a rule, a draft and an action](docs/map.md#choose-an-architecture) | Current outcome, cost of a mistake and fallback |
 | Did the model improve while users got worse results? | [Try a runtime decision](#try-a-runtime-decision) | Paired cases, handoffs and completed outcomes |
 | Both patches pass their tests. Which meets the rule? | [Make the calls](#make-the-calls), then [check the case](#check-the-case) | One boundary input and the approved rule |
+| The tests pass and the bill fell. Did both jobs finish? | [Inspect three captures before checking](docs/imports.md#did-both-imports-finish) | Required receipt fields and an unaffected batch |
 | What can an assistant change? | [Trace the handoffs](#trace-the-handoffs) and [choose controls](#choose-controls-for-the-risk) | Permitted files, tools and independent review |
 | Can a queued build run now? | [Recheck the release](#2-the-release-owner-checks-what-can-run-now) | Current approval and scan for these bytes |
 | Can we reverse one team’s release? | [Compare installed versions](#3-the-director-checks-what-earned-another-trial) or [reconcile a lost reply](#what-if-a-release-reply-is-lost) | Original receipt, rollback and peer version |
@@ -68,13 +69,11 @@ Read the `99/100/101` columns. A gives `True True False`. B gives `True False Fa
 
 The decisive observation is one input, 100. [The independent expectations](test_decisions.py) live outside both proposed changes. A second reviewer running only the proposed tests would see two green results.
 
+**Follow the importer further.** [Check a real CSV boundary](docs/imports.md#run-the-competing-explanations), then [decide whether to retry a cheaper import](docs/imports.md#did-both-imports-finish). The next exercise switches to a separate review bundle.
+
 ### 2. The release owner checks what can run now
 
-```sh
-python3 -ESB journey.py
-```
-
-Read `releases.blue` and `releases.coral` in the JSON. Both show the same sequence of comparisons.
+Yesterday’s approval covered a specific build under policy p1. While it waited, p2 added a security scan. To release it today, check the scan and current approval together for that same build.
 
 | Evidence presented | Field | Decision |
 | --- | --- | --- |
@@ -84,7 +83,17 @@ Read `releases.blue` and `releases.coral` in the JSON. Both show the same sequen
 | Renew for p2, omit scan | `renewed_without_scan` | HOLD |
 | Renew for p2 and supply scan | `delivery` | ALLOW |
 
-Only the final decision can change a pin. Each team gets its own receipt with team, version and digest. A changed file or missing required control leaves that team at v1 with no receipt and no expansion assessment. [The journey tests](test_journey.py) exercise both failures.
+The [changed-build test](test_journey.py) adds one byte to Blue’s bundle. Even Blue’s original p1 approval now fails. Unchanged Coral can still clear.
+
+The command below keeps both builds unchanged and varies the policy and evidence. At execution, check the team, destination, policy, approval expiry and required controls against the [artifact digest](docs/release.md#follow-the-artifact), a fingerprint of the approved contents.
+
+```sh
+python3 -ESB journey.py
+```
+
+Compare `releases.blue` and `releases.coral` in the JSON. In this simulation, the receipt identifies what ran. The next decision is whether to keep it.
+
+Only the last row in the table can change the installed version (the pin). Each team gets its own receipt with team, version and digest. A changed file or missing required control leaves that team at v1 with no receipt and no expansion assessment. [The journey tests](test_journey.py) exercise both failures.
 
 ### 3. The director checks what earned another trial
 
@@ -246,6 +255,8 @@ Use the [runtime evaluation route](docs/map.md#evaluate-the-feature) to design a
 
 ## Team decision record
 
+When a required action has a deadline, match its receiver receipt to the team, job and expected result before counting it. Compare the recorded completion time with the deadline. A late completion misses the target. Missing proof leaves the outcome open. Reconcile before retrying or dividing cost by completed work.
+
 Copy one record per team and workflow. Set the observation window and acceptance rule before seeing results. Keep a separate set of cases outside assistant development. Compare similar risk and complexity, record exclusions, and inspect individual regressions even if averages improve.
 
 ```text
@@ -258,6 +269,9 @@ Independent expected and observed behavior / reviewer / merge call:
 Repository, revision, build digest / CI evidence / current policy:
 Approval owner and expiry / exception scope, owner and expiry:
 Execution decision / receipt / prior and current team pins:
+Required effect / observed owner and job / evidence gap / safe lookup:
+Unaffected control / what must stay unchanged after recovery:
+Required action / job / deadline / receipt / completion time / verified outcome:
 Original and assisted windows, each with eligible, accepted and incidents:
 Direct + review + rework / accepted for each window / missing costs:
 Decision and reason / next owner / observation that would reverse it:

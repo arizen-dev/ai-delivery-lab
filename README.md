@@ -2,24 +2,31 @@
 
 Two teams install the same review instructions. One gets more changes accepted at lower cost. The other gets fewer accepted. **Should both teams keep the update?**
 
-AI Delivery Lab lets you rehearse decisions about code, releases and software that uses a model. Each exercise runs on fictional records. You can change one fact and check whether your decision still holds.
+**Review the evidence** · [Check the current approval and scan for the same build](FIELD_GUIDE.md#2-the-release-owner-checks-what-can-run-now), then [compare costs and accepted changes by team](FIELD_GUIDE.md#3-the-director-checks-what-earned-another-trial). The records are fictional.
+
+**Try it yourself** · Skip those tables and start with the cases below.
 
 ## Run a two-team rollout
 
-Blue and Coral want version 2 (v2) of their review instructions. Their release policy changed while they waited. Can they install v2? Should they keep it?
+Before running either command, read [cases 2 and 3](FIELD_GUIDE.md#make-the-calls). Skip the importer for now. Can Blue and Coral install version 2 (v2)? Should they keep it? If Coral’s review bill goes missing, what stays installed and who can unblock the next trial?
 
-Use CPython 3.12 from the source root. No installation, model, credentials or network needed. For a workshop, [make your predictions first](FIELD_GUIDE.md#make-the-calls).
+Use CPython 3.12 from the source root. No installation, model, credentials or network needed.
 
 ```sh
 python3 -ESB journey.py --summary
 python3 -ESB journey.py --summary --missing-review
 ```
 
+<details>
+<summary>Check both rollout decisions</summary>
+
 Look for `frozen ALLOW | current HOLD | renewed with scan ALLOW`. Each team needs a fresh approval and a security scan. Compared with 90 accepted changes out of 100, Blue drops to 88 and rolls back. Coral reaches 92 at lower cost per acceptance. Its director can authorize another limited trial.
 
 The second run removes Coral’s review bill. Coral stays on v2, but expansion waits for Finance (`REVIEW`). [Try a bill of $272, then $272.01](FIELD_GUIDE.md#try-a-changed-condition). With 92 acceptances both times, can one cent reverse the decision?
 
-[Trace approval, rollout and recovery](FIELD_GUIDE.md#from-approval-to-recovery) · [Inspect the release records](FIELD_GUIDE.md#2-the-release-owner-checks-what-can-run-now)
+</details>
+
+[Trace approval, rollout and recovery](FIELD_GUIDE.md#from-approval-to-recovery) · [Reconcile a lost reply](FIELD_GUIDE.md#what-if-a-release-reply-is-lost)
 
 ## Choose an exercise
 
