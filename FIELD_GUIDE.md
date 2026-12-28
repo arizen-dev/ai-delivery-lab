@@ -2,9 +2,15 @@
 
 A reviewer can approve a patch while the release owner holds the build. A team can ship a valid build and still decide to stop its pilot. This guide follows those decisions and the evidence each person needs.
 
-- **First pass** — [Make the calls](#make-the-calls), then [check the case](#check-the-case).
-- **Design review** — [Trace the handoffs](#trace-the-handoffs) and [choose controls](#choose-controls-for-the-risk).
-- **Team session** — [Try a changed condition](#try-a-changed-condition) and copy the [decision record](#team-decision-record).
+| What do you need to decide? | Start here | Evidence to bring |
+| --- | --- | --- |
+| Which green patch meets the rule? | [Make the calls](#make-the-calls), then [check the case](#check-the-case) | One boundary input and the approved rule |
+| What can an assistant change? | [Trace the handoffs](#trace-the-handoffs) and [choose controls](#choose-controls-for-the-risk) | Permitted files, tools and independent review |
+| Can a queued build run now? | [Recheck the release](#2-the-release-owner-checks-what-can-run-now) | Current approval and scan for these bytes |
+| Can we reverse one team’s release? | [Compare pins](#3-the-director-checks-what-earned-another-trial) or [reconcile a lost reply](#what-if-a-release-reply-is-lost) | Original receipt, rollback and peer version |
+| Which teams can expand? | [Split a pooled result](#which-teams-can-expand) or [change a review bill](#try-a-changed-condition) | Matched acceptances and complete costs per team |
+
+Record your call and what would reverse it in the [team decision record](#team-decision-record).
 
 Use CPython 3.12 from the repository root. The lab runs offline. [The patch exercise](replay.py) executes the included fictional snippets in local subprocesses. It provides no sandbox. Keep untrusted code, private records and credentials out of the lab. See [safe use](SECURITY.md).
 
@@ -104,6 +110,45 @@ python3 -ESB pilot.py
 [The wider pilot](pilot.py) includes Amber pinned to v1 and four v2 teams. Jade needs rework costs before a decision. Violet’s incident stops its pilot despite $820 / 94 ≈ $8.72 per acceptance. The printed rollback comparison independently rehearses **Blue alone**. It does not resolve Violet’s incident.
 
 In a real incident, the incident lead pauses affected work, preserves the original evidence and identifies exposed teams. The release owner checks whether the previous version is safe, restores the approved scope and verifies the live version and affected behavior. Reconcile any already completed actions separately. Changing a pin cannot undo them. Resume only after the incident owner records containment, the failed check passes and the release owner confirms current authority.
+
+## Which teams can expand?
+
+A dispatch director sees accepted jobs rise from 88 to 92 out of 100. Total cost falls from $880 to $828. **Before reading the split, write down what the director can conclude about each team.**
+
+Each team handles the same 50 eligible jobs in both arms. Both have approval, use assistance on all trial jobs and report no incidents. Each must preserve its own accepted count without raising cost per acceptance. An improvement on either measure earns consideration for another trial. Costs include direct work, review and rework.
+
+| Team | Original accepted / cost | Trial A accepted / cost | Trial B accepted / cost |
+| --- | ---: | ---: | ---: |
+| Priority | 48 / $480 | 46 / $414 | 48 / $432 |
+| Routine | 40 / $400 | 46 / $414 | 44 / $396 |
+
+Decide separately for each team and for the combined window. What changes if Priority’s rework bill is missing in B? Name the record you would recover and the person who could clear the decision. Write your predictions before running [the dispatch exercise](dispatch.py).
+
+```sh
+python3 -ESB dispatch.py
+python3 -ESB -m unittest -v test_dispatch
+```
+
+<details>
+<summary>Check the three comparisons and decide what would reverse each call</summary>
+
+Read the three output blocks in order. The first line of each names Priority’s trial count and whether its rework cost was observed.
+
+| Comparison | Priority | Routine | Combined |
+| --- | --- | --- | --- |
+| A · 46 and 46 | STOP | CONTINUE | CONTINUE |
+| B · 48 and 44 | CONTINUE | CONTINUE | CONTINUE |
+| B · Priority rework missing | REVIEW | CONTINUE | REVIEW |
+
+**A.** Both complete trials improve the pooled figure from $880 / 88 = $10 to $828 / 92 = $9. Routine gains six acceptances in A, concealing Priority’s loss of two. Stop Priority expansion. Ask its lead to compare accepted job IDs and inspect the lost work. Counts alone cannot identify the jobs or explain the drop. Routine qualifies for another monitored window.
+
+**B.** Keep the same pooled totals and change the mix of accepted jobs. Priority now meets its floor of 48 at $432 / 48 = $9. Routine accepts four more than before. The director can consider another trial for both. In a real review, require a comparable observed window before reversing the stop.
+
+**Missing cost.** Priority’s recorded direct cost is $392 and review costs $20. Finance must recover the rework charge. Until then both Priority and Combined have unknown total and unit cost. Routine’s record is complete. Restoring the $20 bill reproduces B. A bill of $68 would tie Priority’s original cost and volume, leaving it at REVIEW. Anything higher stops Priority under [the same decision rule](rollout.py).
+
+</details>
+
+Use one [decision record](#team-decision-record) per team. Combined is a cross-check on the two windows. It grants no team permission. The exercise fixes complete trial costs at $9 per acceptance and supplies fictional outcomes. Check capacity separately before expanding. If 30 jobs need qualified review and only 24 fit the window, six must wait. The script does not measure that queue.
 
 ## Try a changed condition
 
