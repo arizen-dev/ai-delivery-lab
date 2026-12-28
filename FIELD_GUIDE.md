@@ -1,9 +1,13 @@
 # From a suggested patch to a team rollout
 
-A reviewer can approve a patch while the release owner holds the build. A team can ship a valid build and still decide to stop its pilot. This guide follows those decisions and the evidence each person needs.
+[Start offline](README.md#run-a-two-team-rollout) · [Engineering map](docs/map.md) · [Ship an AI feature](#try-a-runtime-decision) · [Record a decision](#team-decision-record)
+
+**Building with AI.** A reviewer can approve a patch while the release owner holds the build. A team can ship a valid build and still decide to stop its pilot. This guide follows those decisions and the evidence each person needs.
 
 | What do you need to decide? | Start here | Evidence to bring |
 | --- | --- | --- |
+| Should a model be in the product at all? | [Compare a rule, a draft and an action](docs/map.md#choose-an-architecture) | Current outcome, cost of a mistake and fallback |
+| Did the model improve while users got worse results? | [Try a runtime decision](#try-a-runtime-decision) | Paired cases, handoffs and completed outcomes |
 | Which green patch meets the rule? | [Make the calls](#make-the-calls), then [check the case](#check-the-case) | One boundary input and the approved rule |
 | What can an assistant change? | [Trace the handoffs](#trace-the-handoffs) and [choose controls](#choose-controls-for-the-risk) | Permitted files, tools and independent review |
 | Can a queued build run now? | [Recheck the release](#2-the-release-owner-checks-what-can-run-now) | Current approval and scan for these bytes |
@@ -28,6 +32,27 @@ Use CPython 3.12 from the repository root. The lab runs offline. [The patch exer
 | Coral | 65 | 92 | $580 | $180 | $68 |
 
 Hold expansion for missing evidence. Stop for a safety incident, fewer acceptances or higher cost per accepted change. With approval, continue a limited trial if one measure improves and neither worsens. Review a tie. Which team should keep v2? What would reverting a shared default change?
+
+### A release waits
+
+In a separate timing exercise, a reviewer approves a specific build until tick 5. The team has permission to skip a smoke test until tick 3. Expiry is exclusive. The queue receives the job at tick 1. All other checks pass.
+
+Can it ship at tick 2? At tick 3? What if the team runs the smoke test before tick 3 and the build is unchanged? Try a different build under the original approval.
+
+### Five teams, one rollout decision
+
+Amber stays on version 1. Four other teams try version 2 of the review instructions. All four pilots have current approval. For each pilot, compare 100 matched changes under two processes. The original process accepted 90 at a total cost of $900. A change counts once after review. The assisted process includes manual fallback. Costs cover all direct work, review and rework. Setup is excluded. These figures are fictional inputs.
+
+| Team | Used assistant | Accepted | Total cost | Safety incidents |
+| --- | ---: | ---: | ---: | ---: |
+| Blue | 96 | 88 | $880 | 0 |
+| Coral | 65 | 92 | $828 | 0 |
+| Jade | 79 | 93 | Rework unknown | 0 |
+| Violet | 82 | 94 | $820 | 1 |
+
+A manager wants to expand the team with highest usage. Compare cost per accepted change, lost outcomes, incidents and missing data first. Require approval and no incident. Stop for fewer acceptances or higher unit cost. Review missing inputs. Otherwise continue the pilot when either measure improves. Which team earns another trial? If Blue alone rolls back, which other teams change under a shared default? Who acts on the incident before work resumes?
+
+Write down one decision per team. Compare your answers with [the release and pilot key](answers.md) after the [policy check](#choose-controls-for-the-risk) and [incident exercise](#stop-recover-and-reassess).
 
 ## Check the case
 
@@ -186,12 +211,34 @@ A missing bill produces `REVIEW` and a null unit cost. Finance supplies the miss
 
 The ceiling is 92 × 1,000 − 58,000 − 6,800 = **27,200 cents**. At the ceiling Coral matches baseline unit cost and accepts two more changes. One cent higher, `92001/92` exceeds 1,000 cents even though both display as $10.00 to two decimals. [The decision rule](rollout.py) compares exact fractions. Both teams now stop for different reasons. Check both entries in `rollback.by_team` and both v1 pins. The Coral-only test raises Blue’s acceptances to 91 and shows Blue retaining v2.
 
+## Try a runtime decision
+
+For a runnable check on a separate support example, [compare recorded actions](docs/runtime.md#run-a-paired-decision). For the underlying importer, [test the header boundary](docs/imports.md).
+
+**Shipping AI · paper exercise.** The importer still enforces the approved row limit in code. The support team wants a model to draft explanations for rejected files. It may show a suggestion to a reviewer. It cannot change the limit or resubmit a file. The following numbers are fictional and independent of the Python exercises.
+
+Compare a template with a model on the same 20 rejected files. Reviewers check the explanation against the rejection code and policy edition. They accept 15 template drafts and 16 model drafts unchanged. All 15 accepted template drafts comply. The template hands five cases to staff. The model hands four cases to staff, including one timeout. An independent check catches prohibited advice before sending and routes it to staff. Staff can finish three handoffs per arm before the deadline. The model’s 16 accepted drafts include one that tells a customer to split a file despite an explicit prohibition.
+
+**Decide before opening the answer.** How many drafts pass independent inspection? Can the queue clear in time? What should the service owner disable, and which observation would justify a new trial?
+
+<details>
+<summary>Check the denominator and the fallback</summary>
+
+The reviewer accepted 16/20 model drafts, but only 15/20 were both accepted and compliant. Each route then needs five manual resolutions. With three slots, at most 18/20 finish correctly by the deadline on either route. Counting only the 19 model responses would hide the timeout.
+
+The service owner should withhold the unsafe draft, disable model suggestions for that rejection code and check whether any similar message reached a user. Keep the approved template and route unresolved cases to staff with an explicit delay. Before another trial, test the prohibition and nearby allowed cases independently, verify the timeout path and show that qualified staff can clear the expected handoffs. A safer draft alone cannot supply two missing review slots.
+
+</details>
+
+Use the [runtime evaluation route](docs/map.md#evaluate-the-feature) to design a held-out comparison. The team supplies policy decisions, case IDs, timestamps and review capacity. The lab has no live model or support queue.
+
 ## Team decision record
 
 Copy one record per team and workflow. Set the observation window and acceptance rule before seeing results. Keep a separate set of cases outside assistant development. Compare similar risk and complexity, record exclusions, and inspect individual regressions even if averages improve.
 
 ```text
 Team / workflow / window / accountable director:
+AI used in development, at runtime or both / simplest alternative:
 Eligible work and exclusions / risk / fallback owner:
 Approved requirement, edition and owner / disputed boundary:
 Permitted context and tools / proposed change / changed tests:
@@ -202,6 +249,8 @@ Execution decision / receipt / prior and current team pins:
 Original and assisted windows, each with eligible, accepted and incidents:
 Direct + review + rework / accepted for each window / missing costs:
 Decision and reason / next owner / observation that would reverse it:
+For runtime AI, model and prompt versions / evaluation set / failed cases:
+Timeout and refusal behavior / manual capacity / stop threshold and owner:
 Rollback target and receipt / peer pins checked / resume authority:
 ```
 
@@ -239,4 +288,4 @@ This exercise withholds the reply and supplies a synthetic job ID and one charge
 - [NIST Secure Software Development Framework 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) for assigning software development responsibilities and protecting the development process.
 - [Google SRE Workbook on canary releases](https://sre.google/workbook/canarying-releases/) for choosing a comparison population and deciding whether to increase exposure.
 
-[Back to the exercises](README.md)
+[Back to the exercises](README.md) · [Engineering map](docs/map.md)
