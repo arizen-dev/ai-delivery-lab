@@ -2,9 +2,11 @@
 
 [Engineering map](map.md) · [Review workflow](development.md) · [Release controls](release.md)
 
-**Choose your starting point.** Start with the complaint to review a proposed fix. If the code already passes, [inspect the execution records](#did-both-imports-finish). Use one [decision record](../FIELD_GUIDE.md#team-decision-record) throughout. Run the commands from the repository root with CPython 3.12 and only the trusted examples.
+**Choose your starting point.** A file can pass validation without giving the operator proof that the receiver imported it. Start with the complaint if you’re reviewing the code. If the tests already pass, [inspect the execution records](#did-both-imports-finish).
 
-**Complaint.** “The importer rejects a file with 100 rows.” A developer suggests increasing the maximum to 101. Before looking at code, write down two files that could disprove this fix. Would a test that accepts exactly 100 settle the issue?
+Keep one [decision record](../FIELD_GUIDE.md#team-decision-record) as you go. Run the commands from the repository root with CPython 3.12 and only the trusted examples.
+
+**Complaint.** “The importer rejects a file with 100 rows.” A developer suggests increasing the maximum to 101. Before looking at the code, describe two files that could expose a mistake in the proposed fix. Would a test that accepts exactly 100 settle the issue?
 
 ## Establish the contract
 
@@ -28,7 +30,9 @@ python3 -ESB -m unittest -v test_intake test_decisions
 | 101 items without a header | 101 | 101 | Reject |
 | 100 items without a header | 100 | 100 | Accept |
 
-A global allowance of 101 admits the second file. Always subtracting one does too. Counting physical lines also breaks on a quoted newline. The [independent expectations](../test_intake.py) cover all three inputs, a second oversized file, embedded newline and missing format authority. This small parser accepts nonempty item names and ASCII digit quantities. It does not implement a general import service, resource limits or full business validation.
+Both 101-line files look the same to a line counter. The file with a header contains 100 data records and fits the limit. The other contains 101. Raising the limit to 101 or always subtracting one would admit the oversized file. A quoted newline can also spread a single record across physical lines.
+
+The [independent expectations](../test_intake.py) cover all three inputs, a second oversized file, embedded newline and missing format authority. This small parser accepts nonempty item names and ASCII digit quantities. It does not implement a general import service, resource limits or full business validation.
 
 ## Distinguish two kinds of stale context
 
@@ -37,11 +41,13 @@ A global allowance of 101 admits the second file. Always subtracting one does to
 | The approved limit is current. The assistant used old API notes saying the parser returned a count including the header. | At the pinned revision inspect the adapter signature and capture the count it actually passes for both 101-line files. | Refresh the API example and remove any second subtraction. Keep the product rule and boundary tests fixed. |
 | Parser output agrees with the current API. The assistant used an old requirement saying “under 100”. | Compare the effective rule and its approval history outside the patch. | Update the expectation only after the owner confirms the active version. A missing version requires review. |
 
-**Try the distinction.** If the adapter passes 100 and the validator rejects it, which component can a second subtraction conceal? A strict less-than check would accept 99 after that subtraction and wrongly accept 101 reduced to 100 if someone later corrected the comparator. Keep the adapter test and the independent limit test.
+**Try the distinction.** The adapter passes 100 and the validator rejects it. Why would subtracting one more seem to fix the problem?
+
+The strict comparison now sees 99 and accepts the file. The extra subtraction hides the faulty comparison. Once someone corrects the comparison to include 100, a file with 101 records will slip through as 100. Keep separate tests for the count the adapter supplies and the limit the validator enforces.
 
 ## Did both imports finish?
 
-**Worked example.** The owner adds a completion rule. Each accepted batch needs exactly one receiver record matching its team, local batch number, file digest and parsed data count. A digest is a fingerprint of the file bytes. Two customers can send identical bytes. A validator saying `ACCEPT` means the file qualifies.
+**Worked example.** The validator returns `ACCEPT` when a file qualifies for import. To confirm completion, the owner requires exactly one receiver record matching the team, local batch number, file digest and parsed data count. The digest identifies the file contents. Two customers can send identical bytes, so the operator also needs to check which team submitted the batch.
 
 For example, North submits batch 6 with 99 data records. If the expected digest is D and the receiver records exactly one `(North, 6, D, 99)`, the operator can confirm that batch. An invoice alone cannot tell the operator which file arrived.
 
@@ -61,7 +67,7 @@ python3 -ESB -m unittest -v test_import_receipts
 <details>
 <summary>Check the decisions and the recovery</summary>
 
-[The comparison](../import_receipts.py) first gives [the pilot rule](../rollout.py) two successful validations as its acceptance count. It returns `CONTINUE` because 160 / 2 beats 200 / 2. That input assumes the very thing the operator must establish.
+[The comparison](../import_receipts.py) first gives [the pilot rule](../rollout.py) two successful validations as its acceptance count. It returns `CONTINUE` because 160 / 2 beats 200 / 2. The calculation assumes both imports finished. Check the receiver records before using that figure.
 
 | Case | North | South | Evidence and next action |
 | --- | --- | --- | --- |
@@ -69,7 +75,9 @@ python3 -ESB -m unittest -v test_import_receipts
 | B | REVIEW | CONFIRMED | The operator looks up North’s original batch 7 at the receiver. Preserve the unresolved state if the lookup is unavailable. |
 | C | HOLD | CONFIRMED | North’s evidence names South. Preserve the conflicting capture and ask the integration owner to trace the team lookup. Require corrected evidence for North and verify South again. |
 
-For B, the two lookups each return `CONFIRMED` and the receiver stays at two rows. Once both original records match, the lower unit cost is supported. C remains disputed. Do not count South twice or infer a failed write from missing evidence. None of the three cases calls for another submission.
+Only A supports 80 cents per completed batch from the initial capture. In B, two lookups of North’s original batch each return `CONFIRMED`. The receiver still has two rows, and the original records now support the same unit cost.
+
+C remains disputed because both captures name South. Counting South twice would hide the gap in North’s evidence. Missing evidence alone cannot establish that a write failed. None of the three cases calls for another submission.
 
 **Independent check.** Cover the bill. For each expected team, compare all four fields and count matching rows. Then uncover the bill and count completed batches only when the evidence is settled. [The tests](../test_import_receipts.py) also reject a duplicate receipt, a different file and a different count.
 

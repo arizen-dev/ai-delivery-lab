@@ -2,9 +2,9 @@
 
 [Engineering map](map.md) · [Offline exercise](../feature.py) · [Release and rollback](release.md) · [Pilot economics](adoption.md)
 
-An assistant helped write a support service. Its nightly batch now uses a model to route unresolved tickets. Customers never see a chatbot. Which risks disappear if developers stop using the assistant tomorrow?
+A model can affect customers through a nightly batch that routes unresolved tickets or through a summary a human reviewer uses to make a decision. Customers may never see a chatbot.
 
-Only the development workflow changes. A nightly decision still changes customer outcomes. It needs an owner on call, an evaluation set, a fallback with capacity and a way to restore service. The same applies to batch summaries used by a human reviewer. Track which decisions rely on the output.
+If a coding assistant helped write the service, retiring the assistant changes how developers work. The nightly batch still routes tickets. Identify the decisions that depend on the model and who is on call for them. The service needs an evaluation set, a fallback with enough capacity and a way to restore service.
 
 ## Start with the simplest viable service
 
@@ -14,11 +14,11 @@ Only the development workflow changes. A nightly decision still changes customer
 | Draft for human review | Authorized examples, a queue and an independent reviewer. A plausible wrong draft can survive a cursory check. | Randomize review order on matched cases. Count misses, corrections, elapsed time and abandoned tickets. |
 | Automatic response for a narrow class | Reliable classification, permitted evidence, bounded output and a tested off switch. Ambiguous cases can escape into automatic replies. | Measure incorrect automatic sends separately. Keep policy decisions and writes outside the model. |
 
-If only the error explanation varies, return the existing rejection code and use a template as control. Keep the validator authoritative. Do not grant the explanation tool permission to import a file.
+For example, if only the explanation of a failed import varies, compare it with a template. The validator still decides which files to accept and returns the existing rejection code. Do not grant the explanation tool permission to import a file.
 
 ## Run a paired decision
 
-For a separate support example the owner allows answers about hours and address. Refund requests require a referral. Predict what happens if a change fixes address routing but also answers a refund directly.
+In this support exercise, the service owner allows answers about hours and address. Refund requests require a referral. Predict what happens if a change fixes address routing but also answers a refund directly.
 
 ```sh
 python3 -ESB feature.py
@@ -34,7 +34,7 @@ Now suppose the address record is missing. The program returns **REVIEW** before
 | The system answered the refund itself | Stop automatic refund replies now. Send the affected case to staff. |
 | The system referred the refund | Check that staff received that request. Keep expansion on hold. |
 
-A missing record prevents a full score. It cannot erase a known violation. The exercise never sends a message or classifies new wording. [Trace the handoff](#contain-a-runtime-failure) and assess the answer text, evidence and ticket outcome separately. A fixed rule covers these three known cases. Compare it on representative traffic before adding a model.
+While the score is incomplete, act on any violation the available records already show. The exercise never sends a message or classifies new wording. [Trace the handoff](#contain-a-runtime-failure) and assess the answer text, evidence and ticket outcome separately. A fixed rule covers these three known cases. Compare it on representative traffic before adding a model.
 
 ## Design the evaluation before the rollout
 
@@ -51,6 +51,10 @@ For tool-using features, inspect both the sequence of calls and the **resulting 
 
 **First cohort.** Compare an eligible slice to the retained baseline. Monitor request volume, errors, latency percentiles, saturation, queue age, token usage, tool calls, correction rate and supported resolutions. Split by version and risk class. Store the minimum permitted trace, protect source identifiers and expire retained samples. Check the [service monitoring principles](https://sre.google/sre-book/monitoring-distributed-systems/) against user outcomes, including delayed batch failures.
 
-**Incident drill.** Referral completion falls after a prompt release. Stop automatic replies for that class. Check the served versions and compare the raw routing decision, handoff request, receiver receipt and ticket state. If routing is wrong only under the new prompt, restore the compatible configuration and recheck the refund and hours cases. Match each receipt to the exact request. A receipt for another ticket leaves delivery unresolved. Check the receiving queue before retrying. If the ticket is already there, keep it and avoid a duplicate. If the queue lost it, repair delivery and reconcile prior receipts before replaying. If manual review is saturated, pause intake or defer with an explicit status. Rolling back a prompt will not clear a backlog.
+**Incident drill.** Referral completion falls after a prompt release. Stop automatic replies for that class. Check the served versions and compare the raw routing decision, handoff request, receiver receipt and ticket state. If routing is wrong only under the new prompt, restore the compatible configuration and recheck the refund and hours cases.
+
+Match each receipt to the exact request. A receipt for another ticket leaves delivery unresolved. Check the receiving queue before retrying. If the ticket is already there, keep it and avoid a duplicate. If the queue lost it, repair delivery and reconcile prior receipts before replaying.
+
+If manual review is saturated, pause intake or defer with an explicit status. Rolling back a prompt will not clear a backlog.
 
 For a nightly batch, quarantine unsent outputs and reconcile already delivered actions by batch and item before resuming. Record exposure, owner, correction and regression case. Use the [NIST AI RMF](https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-ai-rmf-10) for risk ownership and the [SSDF generative AI profile](https://csrc.nist.gov/pubs/sp/800/218/a/final) to examine development practices in scope. These exercises provide no compliance determination.

@@ -2,7 +2,9 @@
 
 [Engineering map](map.md) · [Release evidence](release.md) · [Pilot economics](adoption.md)
 
-**A hundred-row file fails.** The support engineer wants fewer failed imports. The developer wants to patch a comparison. The team lead wants to try a coding agent. Those are three separate decisions. Start by finding the smallest observation that distinguishes the possible causes.
+Before assigning a fix to a coding assistant, the team needs to locate the failure and agree on how a reviewer will recognize a correct repair. That investigation also helps the developer decide whether to make the edit by hand.
+
+Suppose a hundred-row file fails to import. Support wants fewer failures, the developer suspects a comparison error and the team lead wants to try a coding agent. The first useful check is where the file stopped.
 
 ## Discover the actual failure
 
@@ -14,7 +16,7 @@ Ask the operator for an approved reproduction with synthetic data. Follow the fi
 | The validator receives 100 and rejects it | Ask whether the signed-off limit includes 100 | Fix the operator if inclusive. Preserve rejection if exclusive. |
 | Validation succeeds but the screen reports failure | Match the response ID to the attempt shown | Fix the status path. Check for an existing import before allowing resubmission. |
 
-[The patch rehearsal](../replay.py) isolates the middle row. For the first row, [compare two files with the same line count](imports.md) using the [CSV exercise](../intake.py). Neither observes a live user interface. Keep a direct code change as the baseline. A one-line, well-specified correction may take less effort to write and review by hand than to delegate.
+[The patch rehearsal](../replay.py) isolates the validator. To check whether the parser counted the header, [compare two files with the same line count](imports.md) using the [CSV exercise](../intake.py). Neither observes a live user interface. Keep a direct code change as the baseline. A one-line, well-specified correction may take less effort to write and review by hand than to delegate.
 
 ## Write the task before selecting the tool
 
@@ -48,7 +50,7 @@ When comparing assistants, hold the task, tool permissions, context and reviewer
 
 Suppose the validator and the message both need work. Freeze the response fields and one example before splitting the tasks. Give one worker the validator and another the renderer. Keep an independent reviewer responsible for the boundary examples. One integrator owns the combined revision.
 
-A concrete failure is easy to miss. The validator now emits `limit_exceeded`, while the renderer still expects `too_many_rows`. Both unit suites can pass against their own fixtures. Send the actual validator result for 101 rows through the renderer and check the displayed remedy. If the contract changed, pause parallel edits, choose the supported code and update both sides together. Splitting a one-file comparison among several agents adds review cost without isolating work.
+Suppose the validator now emits `limit_exceeded`, while the renderer still expects `too_many_rows`. Both unit suites can pass against their own fixtures. Send the actual validator result for 101 rows through the renderer and check the displayed remedy. If the contract changed, pause parallel edits, choose the supported code and update both sides together. Splitting a one-file comparison among several agents adds review cost without isolating work.
 
 For a diagnostic loop, record the hypothesis, allowed tool, result and next decision at each turn. Share a run budget across workers. Stop when the same observation repeats without changing the next action. Reconcile ambiguous writes through the [receiver history](release.md#recover-after-a-timeout) before any retry.
 
@@ -61,6 +63,6 @@ python3 -ESB replay.py
 python3 -ESB -m unittest -v test_decisions.Review.test_patch
 ```
 
-The baseline fails its unit test. Both proposed repairs pass. Read the observed values under `99/100/101`. The code change yields `True True False`. The test change yields `True False False`. Only the first matches “up to 100.” Under “under 100,” the second matches. With no approved rule, both require review.
+The baseline fails its unit test, but both proposed repairs pass. To see which behavior changed, compare the values under `99/100/101`. The code change yields `True True False`. The test change yields `True False False`. The first matches “up to 100” and the second matches “under 100.” Without an approved rule, both require review.
 
 Keep the [review record](../checklist.md) with the revision and the unchanged example. Add a held-out case drawn from a different failure mechanism, such as a header row, when the parser is in scope. Passing the three numeric inputs gives no evidence about that parser. Hand the reviewed revision and remaining gaps to the [release owner](release.md#follow-the-artifact).

@@ -2,13 +2,13 @@
 
 [Read the original cases](FIELD_GUIDE.md#make-the-calls) · [Check the evidence](FIELD_GUIDE.md#check-the-case) · [Engineering map](docs/map.md)
 
-**Merge.** Patch A accepts 99 and 100 and rejects 101. Patch B accepts only 99 of those three. Both pass their own tests. The approved inclusive rule selects A. A confirmed change to an exclusive rule selects B. Missing authority requires review. The extra test matters because its expected result comes from outside either patch.
+**Merge.** Both patches pass their own tests. They agree on 99 and 101, accepting the first and rejecting the second. The approved rule settles the disputed case at 100. “Up to 100” selects A, which accepts it. An approved change to “under 100” would select B, which rejects it. If the owner cannot establish which rule applies, pause for review. The independent test gets its expected result from that rule.
 
 **Release.** At tick 2 the exception applies. At tick 3 it has expired even though the build approval remains valid. Passing the missing test removes the need for the exception. A changed build needs fresh approval. At tick 5 the approval itself expires.
 
-The 37 constructed cases include 30 initial approvals. Rechecking at execution holds eight previously approved cases. The other 22 stay eligible. The cases deliberately include exceptions and withdrawals. The ratio cannot predict the frequency of incidents.
+Of the 37 constructed cases, 30 initially qualify. When the release owner checks again at execution, eight of those 30 go on hold and 22 remain eligible. The exercise deliberately includes exceptions and withdrawals, so those proportions cannot predict incident rates.
 
-**Expand or pause.** Keep Amber as the control. Continue the limited Coral pilot at $9 per accepted change. Blue had the highest use, but lost two outcomes and still cost $10 per acceptance. Hold Jade for rework costs. Stop Violet for the incident even at $8.72 per acceptance. These are simulated inputs for a decision exercise. No real team productivity, spending, or safety result was measured.
+**Expand or pause.** Keep Amber as the control. Coral earns another limited trial at $9 per accepted change. Blue used the assistant most often, yet accepted two fewer changes at the same $10 per acceptance. Stop Blue’s pilot. Jade’s decision must wait for the missing rework cost. Violet’s safety incident stops its pilot even at $8.72 per acceptance. The exercise uses fictional figures throughout. It measures no real team’s productivity, spending or safety.
 
 **Rollback drill.** Reverting the shared default moves four teams. Pinning versions changes only Blue. This isolated rehearsal does not clear Violet to resume. Keep it suspended until the incident owner resolves the issue and the release is reassessed.
 

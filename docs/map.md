@@ -2,7 +2,9 @@
 
 [Offline first run](../README.md#run-a-two-team-rollout) · [Worked decisions](../FIELD_GUIDE.md) · [Worksheet](../FIELD_GUIDE.md#team-decision-record)
 
-Follow one change through the system. A shop limits imports to 100 rows. An assistant can help fix the importer. The shop might also offer AI explanations when a file fails. The first choice changes how engineers work. The second changes what happens to a customer on every request. Keep separate owners, evidence and switches for the two choices.
+Engineering teams can use AI to develop software, build a feature that calls a model, or do both. The map follows a proposed change from the original requirement through review, release and recovery. Team leads can also use it to decide whether to expand a pilot.
+
+Consider a shop that limits imports to 100 rows. A coding assistant might help an engineer fix the importer. If the shop also uses a model to explain failed imports to customers, that feature needs its own owner, evidence and way to turn it off.
 
 | If you are… | Follow this route | Leave with |
 | --- | --- | --- |
@@ -15,11 +17,11 @@ Follow one change through the system. A shop limits imports to 100 rows. An assi
 
 [Import boundary](imports.md) · [Maintenance](maintenance.md) · [Runtime evaluation and incident response](runtime.md) · [Review capacity](adoption.md#can-the-reviewer-finish)
 
-**Reading the evidence.** Links to Python exercises run on synthetic inputs. The [runtime drill](../FIELD_GUIDE.md#try-a-runtime-decision) works on paper. The production designs below require your own authorized data, identity service, build system, model access and monitoring wherever applicable. No integration is enabled here.
+**Reading the evidence.** The Python exercises use synthetic inputs. The [runtime drill](../FIELD_GUIDE.md#try-a-runtime-decision) works on paper. The production designs below require your own authorized data, identity service, build system, model access and monitoring wherever applicable. No integration is enabled here.
 
 ## Start with the problem
 
-Ask the person who handles failures to walk through one successful import, one incorrect rejection and one slow resolution. A rejection at exactly 100 rows points to a boundary check. A correct rejection followed by three support contacts points to a communication problem. Measure them separately.
+To find out where the importer needs work, ask the person who handles failures to walk through one successful import, one incorrect rejection and one slow resolution. A rejection at exactly 100 rows points to a boundary check. A correct rejection followed by three support contacts points to a communication problem. Measure them separately.
 
 | Decision | Freeze before changing anything | Cheapest useful comparison |
 | --- | --- | --- |
@@ -72,7 +74,7 @@ For changes to permissions, dependencies or effects, assign a reviewer qualified
 
 [Trace a package from revision to receiver](release.md#follow-the-artifact)
 
-Trace the reviewed revision through dependency resolution, protected continuous integration (CI), artifact creation and delivery. A green check from a prior commit can be genuine and irrelevant.
+Trace the reviewed revision through dependency resolution, protected continuous integration (CI), artifact creation and delivery. A passing check on an earlier commit leaves the current revision unverified.
 
 1. **Review inputs.** Inspect lockfile and build-script changes. Identify new install hooks, artifact origins and licenses. If a dependency cannot be traced, isolate or replace it before granting build credentials.
 2. **Build once.** Use a controlled builder. Record source revision, resolved dependencies, test evidence, artifact digest and builder identity. Keep untrusted patch jobs away from release credentials. Verify the record against the artifact promoted to each environment.
@@ -83,7 +85,7 @@ Trace the reviewed revision through dependency resolution, protected continuous 
 
 ## Evaluate the feature
 
-Before comparing models, separate development examples from a held-out set by underlying incident or customer workflow. Keep near-duplicates together. Include routine cases, new policy editions, prohibited requests and dependency failures. Freeze case identity and text, permitted evidence, expected behavior and severity. Replacing a hard case with an easy one can improve a fixed-size score. Compare the actual cases in both directions.
+Before comparing models, separate development examples from a held-out set by underlying incident or customer workflow. Keep near-duplicates together. Include routine cases, new policy editions, prohibited requests and dependency failures. Freeze case identity and text, permitted evidence, expected behavior and severity. Check which cases disappeared and which were added. Replacing a hard case with an easy one can raise the score while the size of the set stays the same.
 
 For each case, retain a safe reference to the input, configuration version, output or failure, action attempted, reviewer judgment, elapsed time and cost. Minimize retained content and restrict who can inspect it. Repeat variable outputs on a declared subset and report disagreements. Calibrate automated grading against independent human judgments on failures and borderline cases.
 

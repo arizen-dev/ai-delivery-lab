@@ -2,7 +2,9 @@
 
 [Engineering map](map.md) · [Development choices](development.md) · [Release and recovery](release.md)
 
-Dispatch spent $52 less and got four more jobs accepted. The director asks whether both teams should run another trial. You lead Priority. Before you answer, ask for [Priority’s acceptance count before and after the change](#read-the-decision-at-the-right-level).
+A director deciding where to expand an AI pilot needs to know which teams kept their accepted work, what each team spent and who can review the additional work. A combined report can hide a loss in one team.
+
+In the Dispatch example, the two teams together spent $52 less and got four more jobs accepted. Before recommending another trial for both, ask for [Priority’s acceptance count before and after the change](#read-the-decision-at-the-right-level).
 
 ## Set the decision rights
 
@@ -16,14 +18,14 @@ For a single team, begin with a versioned checklist, an independent reviewer and
 | Who can stop a release? | Incident lead can revoke a shared version. | Release owner can pin a safe local version. | Effective version by team, queued jobs and receiver history |
 | Who pays for expansion? | Finance defines common cost boundaries. | Director owns the recommendation and the next review date. | Reconciled costs, outcomes and remaining review capacity |
 
-**Test the boundary.** If Blue needs an earlier version because its own results slipped, preserve Coral’s working version. If a shared bundle is unsafe, a local rollback leaves other users exposed. Compare the `in-flight` and `version-revoked` rows below. The former retains its submitted version while the latter loses eligibility. Inspect the exception at expiry as a second check.
+**Test the boundary.** If Blue needs an earlier version because its own results slipped, preserve Coral’s working version. If a shared bundle is unsafe, a local rollback leaves other users exposed. Before running the commands, predict which job can still run after a local rollback or a shared revocation. Compare the `in-flight` and `version-revoked` rows in the output, then inspect the exception at expiry.
 
 ```sh
 python3 -ESB skills.py
 python3 -ESB release_policy.py
 ```
 
-[Team pins](../skills.py) change defaults. [Release policy](../release_policy.py) evaluates a submitted job. Neither command changes a real account or installation.
+[Team pins](../skills.py) change defaults. A job already in flight keeps its submitted version after a local rollback. [Release policy](../release_policy.py) evaluates the submitted job and blocks it if that version has been revoked. Neither command changes a real account or installation.
 
 ## Agree on the ledger before the pilot
 
@@ -59,7 +61,7 @@ Even a team with the same jobs and the same acceptance count can lose a required
 
 Before widening the trial, [check who can finish the reviews by the deadline](#can-the-reviewer-finish).
 
-In [the wider pilot](../pilot.py), Blue has the highest use and two fewer acceptances. Violet costs about $8.72 per acceptance but has a safety incident. Assign the former to the workflow lead for investigation and the latter to the incident owner for containment. A low average cannot clear either stop.
+In [the wider pilot](../pilot.py), Blue has the highest use and two fewer acceptances. Violet costs about $8.72 per acceptance but has a safety incident. The workflow lead investigates Blue’s losses while the incident owner contains Violet’s incident. A low average cannot clear either stop.
 
 ## Price the next window
 
@@ -77,7 +79,7 @@ Retire a workflow if comparable windows repeatedly miss its acceptance floor or 
 
 ## Can the reviewer finish?
 
-**Try a second decision.** A fictional review pilot reports 20 acceptances for $200 before and $180 after, including all costs. The team kept every job ID, but job 07 changed from reconciling two invoices to reading one total. Treat the saving as unproved. Compare each arm with an independently frozen mapping from job to approved task. Check nonblank IDs and task descriptions, duplicates, substitutions and approval of any equivalence rule before running the [aggregate comparison](../rollout.py). Two arms can agree with each other and both differ from the approved work.
+A fictional review pilot reports 20 acceptances for $200 before and $180 after, including all costs. The team kept every job ID, but job 07 changed from reconciling two invoices to reading one total. Treat the saving as unproved. Compare both runs with an independent list of job IDs and approved tasks fixed before the trial. Check nonblank IDs and task descriptions, duplicates, substitutions and approval of any equivalence rule before running the [aggregate comparison](../rollout.py). Both runs could agree with each other and still differ from the approved work.
 
 After an exact rerun, suppose the totals stand. One qualified reviewer covers both teams from 08:00 to 10:00. Four existing reviews arrive at 09:00. Each takes 15 uninterrupted minutes. Two new files are ready at 09:00. Can they finish by 10:00?
 

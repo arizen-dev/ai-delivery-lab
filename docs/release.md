@@ -6,7 +6,7 @@ A build can pass review, wait in a queue and lose permission before it runs. A r
 
 ## Follow the artifact
 
-Imagine a reviewed change at revision A. A later revision B modifies the packaging script but leaves the main source file untouched. A green check for A and an unchanged source digest cannot establish which package B produced. Ask which immutable artifact the destination will receive.
+Suppose revision A passed review. Revision B changes the packaging script but leaves the main source file untouched. Even with the same file digest and a passing check for A, you still cannot tell which package B produced. Follow the package from the reviewed inputs to the exact bytes the destination will receive.
 
 | Handoff | Evidence to keep | Stop or recover |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ Use a team pin when failures can be contained within a team. Use a feature switc
 
 **Canary exercise on paper.** A stable group records 2 failed imports in 200 attempts. A candidate group records 2 in 20. The combined rate is 4/220, about 1.8%, below a fictional 2% alert. The candidate alone is at 10% versus 1% in the control. Pause widening exposure and compare failing inputs, versions and cohort mix. Twenty attempts cannot establish causality. If both failures involve one unsupported file format, replay that format on both versions. Resume only after the agreed cohort limits and observation window are satisfied.
 
-Before the trial, specify the population, minimum exposure, delayed-error window, stop rule and rollback owner. Track latency and failure rate per version, including requests diverted to fallback. The [Google SRE Workbook on canary releases](https://sre.google/workbook/canarying-releases/) covers comparison design. The lab changes in-memory pins and routes no traffic.
+To make that decision during a live trial, agree in advance on the population, minimum exposure, delayed-error window, stop rule and rollback owner. Track latency and failure rate per version, including requests diverted to fallback. The [Google SRE Workbook on canary releases](https://sre.google/workbook/canarying-releases/) covers comparison design. The lab changes in-memory pins and routes no traffic.
 
 ## Recover after a timeout
 
@@ -53,8 +53,8 @@ python3 -ESB recovery.py
 python3 -ESB -m unittest -v test_recovery
 ```
 
-Compare `before`, both `manual` entries and `blind_retry` in [the output producer](../recovery.py). Two lookups return `ALREADY_APPLIED` with one Blue v2 application and one charge. A blind retry makes both counts two and changes Blue back to v2. Coral remains at v2 in both paths. These charge units are separate from pilot costs.
+Compare `before`, both `manual` entries and `blind_retry` in [the output producer](../recovery.py). Two lookups return `ALREADY_APPLIED`. Blue keeps the rollback, with one recorded application of v2 and one charge. A blind retry installs v2 again and brings both counts to two. Coral remains at v2 in both paths. These charge units are separate from pilot costs.
 
-The release owner matches the original job, team, version and digest to the receiver record and ledger, then checks the linked rollback and peer pin. Missing or conflicting evidence means `HOLD`. A historical match confirms the past. Any new action needs current authorization. If a timeout left the receiver unreachable, preserve the operation ID and escalate to its owner. Absence of a reply cannot establish non-delivery.
+The release owner matches the original job, team, version and digest to the receiver record and ledger, then checks the linked rollback and peer pin. Missing or conflicting evidence means `HOLD`. A match confirms what happened to the original request. Any new action needs current authorization. If a timeout left the receiver unreachable, preserve the operation ID and escalate to its owner. Absence of a reply cannot establish non-delivery.
 
 Close the incident with the affected scope, evidence of restoration, unresolved customer effects and a regression test. The lab simulates a withheld reply in memory. It cannot prove crash durability, authenticate a receiver or reverse an external action. [Record the decision](../FIELD_GUIDE.md#team-decision-record).

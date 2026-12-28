@@ -2,7 +2,9 @@
 
 [Start offline](README.md#run-a-two-team-rollout) · [Engineering map](docs/map.md) · [Ship an AI feature](#try-a-runtime-decision) · [Record a decision](#team-decision-record)
 
-**Building with AI.** A reviewer can approve a patch while the release owner holds the build. A team can ship a valid build and still decide to stop its pilot. This guide follows those decisions and the evidence each person needs.
+**Building with AI.** This guide follows the decisions a reviewer, a release owner and an engineering director make when a team uses AI to develop software. Each needs different evidence. A patch can meet the approved rule while the build still lacks permission to ship. Even after a successful release, the team’s results may justify a rollback.
+
+If a model also affects customers during operation, the runtime exercise looks at what happens to their requests, including those that need a person’s help.
 
 | What do you need to decide? | Start here | Evidence to bring |
 | --- | --- | --- |
@@ -34,7 +36,7 @@ Before running the commands, write down a merge decision, a release decision and
 | Blue | 96 | 88 | $540 | $250 | $90 |
 | Coral | 65 | 92 | $580 | $180 | $68 |
 
-Hold expansion for missing evidence. Stop for a safety incident, fewer acceptances or higher cost per accepted change. With approval, continue a limited trial if one measure improves and neither worsens. Review a tie. Which team should keep v2? What would reverting a shared default change?
+Compare the number of accepted changes and the cost per acceptance. Stop for a safety incident or if either measure gets worse. If there is no reason to stop but evidence is missing or both measures stay the same, pause expansion for review. With approval, continue a limited trial if at least one measure improves and neither worsens. Which team should keep v2? What would reverting a shared default change?
 
 ### A release waits
 
@@ -53,7 +55,7 @@ Amber stays on version 1. Four other teams try version 2 of the review instructi
 | Jade | 79 | 93 | Rework unknown | 0 |
 | Violet | 82 | 94 | $820 | 1 |
 
-A manager wants to expand the team with highest usage. Compare cost per accepted change, lost outcomes, incidents and missing data first. Require approval and no incident. Stop for fewer acceptances or higher unit cost. Review missing inputs. Otherwise continue the pilot when either measure improves. Which team earns another trial? If Blue alone rolls back, which other teams change under a shared default? Who acts on the incident before work resumes?
+A manager wants to expand the pilot for the team that used the assistant most. For each team, check approval and flag missing inputs for review. A safety incident, fewer acceptances or a higher unit cost stops the pilot. An approved pilot with complete evidence and no incident can continue if at least one measure improves and neither worsens. Which team earns another trial? If Blue alone rolls back, which other teams change under a shared default? Who acts on the incident before work resumes?
 
 Write down one decision per team. Compare your answers with [the release and pilot key](answers.md) after the [policy check](#choose-controls-for-the-risk) and [incident exercise](#stop-recover-and-reassess).
 
@@ -73,7 +75,7 @@ The decisive observation is one input, 100. [The independent expectations](test_
 
 ### 2. The release owner checks what can run now
 
-Yesterday’s approval covered a specific build under policy p1. While it waited, p2 added a security scan. To release it today, check the scan and current approval together for that same build.
+The reviewer approved the build under p1. While it waited in the queue, p2 added a mandatory security scan. The release owner now needs both a current approval and a passing scan for the same build.
 
 | Evidence presented | Field | Decision |
 | --- | --- | --- |
@@ -91,13 +93,13 @@ The command below keeps both builds unchanged and varies the policy and evidence
 python3 -ESB journey.py
 ```
 
-Compare `releases.blue` and `releases.coral` in the JSON. In this simulation, the receipt identifies what ran. The next decision is whether to keep it.
-
-Only the last row in the table can change the installed version (the pin). Each team gets its own receipt with team, version and digest. A changed file or missing required control leaves that team at v1 with no receipt and no expansion assessment. [The journey tests](test_journey.py) exercise both failures.
+Compare `releases.blue` and `releases.coral` in the JSON. Only the final delivery check can change the installed version (the pin). When it succeeds, the receipt identifies the team, version and digest of the bundle that ran. A changed file or a missing required control leaves the affected team at v1 with no receipt and no expansion assessment. [The journey tests](test_journey.py) exercise both failures.
 
 ### 3. The director checks what earned another trial
 
-Divide direct, review and rework costs **together** by accepted changes. Count an accepted change once, including a manual recovery. Usage uses all 100 eligible changes as its denominator. Dividing by assistant users would mix two different questions.
+Once a team has installed the bundle, the director needs to know what it cost to get a change accepted. Add direct, review and rework costs **together**, then divide by the number of accepted changes. Count each acceptance once, even if someone had to finish the work manually.
+
+Usage answers a separate question. Of the 100 eligible changes, how many involved the assistant?
 
 | Process | Calculation | Decision and owner |
 | --- | --- | --- |
@@ -105,7 +107,9 @@ Divide direct, review and rework costs **together** by accepted changes. Count a
 | Blue | ($540 + $250 + $90) / 88 = $10 | STOP. Release owner rolls back and investigates two fewer acceptances. |
 | Coral | ($580 + $180 + $68) / 92 = $9 | CONTINUE. Director can authorize another limited window. |
 
-Read `applied_pins` before `final_pins`. Both teams reached v2. In `rollback.by_team.blue`, compare `reverses` with `releases.blue.receipt`. The new `receipt` identifies Blue’s v1 bundle. Check its digest against the SHA-256 of the compact JSON encoding of the sorted file names and file digests in [the approved manifest](skills.py). Coral stays at v2. The hypothetical `shared_revert_if_chosen` would also move Coral to v1.
+Blue accepted two fewer changes at the same unit cost, so the release owner rolls Blue back. Coral accepted two more at a lower unit cost and qualifies for another limited trial.
+
+To verify the rollback, compare `applied_pins` with `final_pins`. Both teams reached v2. In `rollback.by_team.blue`, compare `reverses` with `releases.blue.receipt`. The new `receipt` identifies Blue’s v1 bundle. Check its digest against the SHA-256 of the compact JSON encoding of the sorted file names and file digests in [the approved manifest](skills.py). Coral stays at v2. The hypothetical `shared_revert_if_chosen` would also move Coral to v1.
 
 ## From approval to recovery
 
@@ -121,7 +125,7 @@ Under p2, neither the scan nor renewed approval alone permits release. Together 
 
 ## Trace the handoffs
 
-Use this route when deciding where to add a control. The reader supplies the records in a real project. The rightmost column suggests the first check when the evidence breaks.
+To decide where to add a control, follow a change through your own records. Find the first decision you cannot support with evidence. The last column suggests what to check there.
 
 | Decision and owner | Input → retained evidence | Symptom → check and response |
 | --- | --- | --- |
@@ -219,7 +223,9 @@ With the bill missing, expect `REVIEW None`. With $10 of rework, expect `CONTINU
 
 ## Try a changed condition
 
-Give a fresh reader Coral’s figures. Keep the 92 acceptances, $580 direct cost and $68 rework. Finance first loses the review bill, then recovers it. **Before running anything**, write the largest total review charge in cents that still allows continuation. Predict the next cent, the two teams’ final pins and who acts when the bill is missing.
+Coral accepted 92 changes and spent $580 on direct work and $68 on rework. Finance first loses the review bill, then recovers it. Only the review charge varies.
+
+**Before running anything**, write down the largest review bill in cents that would still let Coral continue. What happens if the bill is one cent higher? Predict both teams’ final versions and name the person who can resolve a missing bill.
 
 ```sh
 python3 -ESB journey.py --missing-review
@@ -238,7 +244,9 @@ For a runnable check on a separate support example, [compare recorded actions](d
 
 **Shipping AI · paper exercise.** The importer still enforces the approved row limit in code. The support team wants a model to draft explanations for rejected files. It may show a suggestion to a reviewer. It cannot change the limit or resubmit a file. The following numbers are fictional and independent of the Python exercises.
 
-Compare a template with a model on the same 20 rejected files. Reviewers check the explanation against the rejection code and policy edition. They accept 15 template drafts and 16 model drafts unchanged. All 15 accepted template drafts comply. The template hands five cases to staff. The model hands four cases to staff, including one timeout. An independent check catches prohibited advice before sending and routes it to staff. Staff can finish three handoffs per arm before the deadline. The model’s 16 accepted drafts include one that tells a customer to split a file despite an explicit prohibition.
+Compare a template with a model on the same 20 rejected files. Reviewers check the explanation against the rejection code and policy edition. They accept 15 template drafts and 16 model drafts unchanged. All 15 accepted template drafts comply. One of the 16 accepted model drafts tells a customer to split a file despite an explicit prohibition. An independent check catches that advice before anyone sends it and routes the case to staff.
+
+Before that check, the template had sent five cases to staff and the model had sent four, including one timeout. Staff can finish three handoffs per arm before the deadline.
 
 **Decide before opening the answer.** How many drafts pass independent inspection? Can the queue clear in time? What should the service owner disable, and which observation would justify a new trial?
 
@@ -284,7 +292,9 @@ For adoption, start with one willing team and a named reviewer. Budget time for 
 
 ## What if a release reply is lost?
 
-The release owner has a timeout after Blue applied v2 and then returned to v1. A retry based on the last known approval could put the failed version back. Check the original team, job, build digest and receiver receipt before any resend. Match the attempt to the cost ledger once. Preserve the later rollback and verify Coral’s version separately. If history is missing or disagrees, hold for reconciliation. A historical receipt can confirm a past action. It cannot grant current permission.
+Blue applied v2, but the caller timed out waiting for the reply. By the time the release owner investigates the timeout, Blue has rolled back to v1. Retrying the original request could put v2 back into service.
+
+Check the original team, job, build digest and receiver receipt before any resend. Match the attempt to the cost ledger once. Preserve the later rollback and verify Coral’s version separately. If history is missing or disagrees, hold for reconciliation. A historical receipt can confirm a past action. It cannot grant current permission.
 
 **Start a fresh case.** [The recovery exercise](recovery.py) rebuilds the default history in memory on every run. It reads no earlier result. Blue is on v1 and Coral on v2. A run with a 27,201-cent Coral review bill ends with both on v1. If your job, receipt or versions differ, stop and reconcile that run’s own records.
 
