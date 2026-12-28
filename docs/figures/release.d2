@@ -39,7 +39,10 @@ wait: "Queued under p1\nHOLD under p2 until renewed\napproval and security scan"
     font-color: "#724604"
   }
 }
-apply: "Both teams clear p2\nApply v2 and record team,\nversion and build digest" {class: step}
+apply: "Both builds match their\napproved digests and pass p2.\nInstall v2 and record team,\nversion and build digest." {
+  class: step
+  height: 140
+}
 pilot: "Accepted per 100 · cost each\nBaseline 90 at \$10\nBlue 88 at \$10 · roll back\nCoral 92 at \$9 · trial eligible" {
   class: step
   height: 140

@@ -29,7 +29,7 @@ Before running the commands, write down a merge decision, a release decision and
 
 1. An approved requirement permits files of **up to 100 rows**. Current code uses `rows < 100`. Patch A changes the operator to `<=`. Patch B changes the test to expect rejection at 100. Both proposed suites pass. Predict behavior at 99, 100 and 101. What if the owner cannot find the approved requirement?
 2. Blue and Coral submit the same version 2 review instructions under policy p1. Both have a reviewer’s approval for the exact build. Both passed protected continuous integration (CI) checks, privacy checks and basic smoke tests. Before execution, p2 adds a mandatory security scan. Can a fresh scan alone clear either job? Can a renewed approval alone do it?
-3. Each team compares 100 eligible changes with 100 comparable changes handled under the original process. The original process accepted 90 and cost $900. Both pilots have approval and no reported incident. Direct costs include manual fallback. Review and rework are separate.
+3. Each team compares 100 eligible changes with 100 comparable changes handled under the original process. The original process accepted 90 and cost $900. Both pilots have approval and no reported incident. Direct costs include manual fallback. Review and rework are separate. Finance keeps the review bills for both teams.
 
 | Team | Used assistant | Accepted | Direct | Review | Rework |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -37,6 +37,8 @@ Before running the commands, write down a merge decision, a release decision and
 | Coral | 65 | 92 | $580 | $180 | $68 |
 
 Compare the number of accepted changes and the cost per acceptance. Stop for a safety incident or if either measure gets worse. If there is no reason to stop but evidence is missing or both measures stay the same, pause expansion for review. With approval, continue a limited trial if at least one measure improves and neither worsens. Which team should keep v2? What would reverting a shared default change?
+
+What if Coral’s review bill is missing? Predict what stays installed and who can unblock the next trial. Then [return to the two rollout commands](README.md#run-a-two-team-rollout).
 
 ### A release waits
 
@@ -115,11 +117,13 @@ To verify the rollback, compare `applied_pins` with `final_pins`. Both teams rea
 
 **An approved release can still need a rollback for one team.** Read down from the two approvals to the last confirmed version for each team. This is the default simulation of a review bundle. The importer patch is a separate exercise.
 
-<img src="docs/figures/release.png" width="384" alt="Both teams need a new approval and scan. Blue returns to v1 while Coral stays on v2. A lost reply calls for a history check.">
+<img src="docs/figures/release.png" width="384" alt="Both teams install v2 after a new approval and scan. Each build matches its approved digest. Blue rolls back to v1 while Coral stays on v2. A lost reply calls for a history check.">
 
 [Figure source (D2)](docs/figures/release.d2) · [Open full size](docs/figures/release.png) · [Inspect the checks](#2-the-release-owner-checks-what-can-run-now)
 
-Under p2, neither the scan nor renewed approval alone permits release. Together they let both teams apply v2. In 100 changes per team, the baseline accepts 90 at $10 each. Blue accepts 88 at $10 each. Coral accepts 92 at $9 each. Both have current approval and no reported incident. Confirm Blue’s rollback to v1 and Coral’s unchanged v2. Only the director can authorize another limited trial for Coral. In the [lost-reply exercise](#what-if-a-release-reply-is-lost), Blue’s matching receipt, charge and rollback establish what happened. Replaying the job would undo the rollback.
+Under p2, each team needs a security scan and renewed approval. The build must still match the approved digest. Change one byte in Blue’s bundle and Blue stays on v1 without a receipt. Coral can still install v2.
+
+With both builds unchanged, each team tests v2 on 100 changes. The baseline accepts 90 at $10 each. Blue accepts 88 at $10 each. Coral accepts 92 at $9 each. Both have current approval and no reported incident. Confirm Blue’s rollback to v1 and Coral’s unchanged v2. Only the director can authorize another limited trial for Coral. In the [lost-reply exercise](#what-if-a-release-reply-is-lost), Blue’s matching receipt, charge and rollback establish what happened. Replaying the job would undo the rollback.
 
 **Change one fact.** What if Coral’s review cost rises by one cent above its [break-even charge](#try-a-changed-condition)? Predict both versions first. Inspect the rollback receipts before treating a STOP decision as a completed rollback.
 
