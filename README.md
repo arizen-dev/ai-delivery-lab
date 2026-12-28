@@ -15,7 +15,7 @@ python3 -ESB journey.py --summary
 python3 -ESB journey.py --summary --missing-review
 ```
 
-Look for `frozen ALLOW | current HOLD | renewed with scan ALLOW`. Both teams clear a new release rule. Blue then loses two accepted changes and rolls back. Coral can continue its limited trial. In the second run, Coral’s missing review bill changes its decision to `REVIEW` while its version stays at v2. [Inspect the receipts](FIELD_GUIDE.md#2-the-release-owner-checks-what-can-run-now).
+Look for `frozen ALLOW | current HOLD | renewed with scan ALLOW`. Both teams clear a new release rule. Blue then loses two accepted changes and rolls back. Coral can continue its limited trial. In the second run, Coral’s missing review bill changes its decision to `REVIEW` while its version stays at v2. [Inspect the receipts](FIELD_GUIDE.md#2-the-release-owner-checks-what-can-run-now) or [trace the default rollout and recovery](FIELD_GUIDE.md#from-approval-to-recovery).
 
 ## Topic index
 

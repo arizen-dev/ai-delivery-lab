@@ -1,0 +1,62 @@
+# AI Delivery Lab ae8a638d6fb74ce3caf27aa5b3dee59c8998b0e0
+# journey.py run() / release() -> release_policy.py decide(), skills.deploy(), rollout.decide()
+# recovery.py lost_reply() uses journey.run() for the separate reconcile() exercise.
+# Synthetic default case. The recovery exercise recreates these defaults.
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 10
+  }
+}
+direction: down
+style.fill: "#FFFFFF"
+classes: {
+  step: {
+    width: 362
+    height: 110
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#3D739C"
+      font-color: "#193A53"
+      font-size: 23
+      border-radius: 9
+    }
+  }
+}
+review: "Blue and Coral submit v2\nA separate reviewer approves\neach team’s build under p1" {
+  class: step
+  style: {
+    fill: "#102C40"
+    stroke: "#102C40"
+    font-color: "#FFFFFF"
+  }
+}
+wait: "Queued under p1\nHOLD under p2 until renewed\napproval and security scan" {
+  class: step
+  style: {
+    fill: "#FFF2D7"
+    stroke: "#C1842D"
+    font-color: "#724604"
+  }
+}
+apply: "Both teams clear p2\nApply v2 and record team,\nversion and build digest" {class: step}
+pilot: "Accepted per 100 · cost each\nBaseline 90 at \$10\nBlue 88 at \$10 · roll back\nCoral 92 at \$9 · trial eligible" {
+  class: step
+  height: 140
+  style: {
+    fill: "#EDE9FB"
+    stroke: "#775CB8"
+    font-color: "#493584"
+  }
+}
+lost: "Lost reply · default run\nMatch job, receipt, charge,\nrollback and current pins" {class: step}
+result: "History agrees · no resend\nOne v2 charge for Blue\nBlue stays v1   ·   Coral stays v2" {
+  class: step
+  style: {
+    fill: "#DDF3E9"
+    stroke: "#328362"
+    font-color: "#154E3D"
+  }
+}
+review -> wait -> apply -> pilot -> lost -> result
+( * -> * )[*].style.stroke: "#25445C"

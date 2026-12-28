@@ -44,7 +44,9 @@ Before the trial, specify the population, minimum exposure, delayed-error window
 
 ## Recover after a timeout
 
-Blue applied v2 and later rolled back to v1. Coral still uses v2. Predict what happens if the caller resends Blue’s original request.
+[Trace the default release](../FIELD_GUIDE.md#from-approval-to-recovery). Blue applied v2 and later rolled back to v1. Coral still uses v2. Predict what happens if the caller resends Blue’s original request.
+
+**Fresh simulation.** The command below builds that default history each time. It cannot check an earlier run. For example, a 27,201-cent Coral review bill leaves Coral on v1. If the job or versions differ, stop and check the matching history before considering any retry.
 
 ```sh
 python3 -ESB recovery.py

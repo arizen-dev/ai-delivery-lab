@@ -98,6 +98,18 @@ Divide direct, review and rework costs **together** by accepted changes. Count a
 
 Read `applied_pins` before `final_pins`. Both teams reached v2. In `rollback.by_team.blue`, compare `reverses` with `releases.blue.receipt`. The new `receipt` identifies Blue’s v1 bundle. Check its digest against the SHA-256 of the compact JSON encoding of the sorted file names and file digests in [the approved manifest](skills.py). Coral stays at v2. The hypothetical `shared_revert_if_chosen` would also move Coral to v1.
 
+## From approval to recovery
+
+**An approved release can still need a rollback for one team.** Read down from the two approvals to the last confirmed version for each team. This is the default simulation of a review bundle. The importer patch is a separate exercise.
+
+<img src="docs/figures/release.png" width="384" alt="Both teams need a new approval and scan. Blue returns to v1 while Coral stays on v2. A lost reply calls for a history check.">
+
+[Figure source (D2)](docs/figures/release.d2) · [Open full size](docs/figures/release.png) · [Inspect the checks](#2-the-release-owner-checks-what-can-run-now)
+
+Under p2, neither the scan nor renewed approval alone permits release. Together they let both teams apply v2. In 100 changes per team, the baseline accepts 90 at $10 each. Blue accepts 88 at $10 each. Coral accepts 92 at $9 each. Both have current approval and no reported incident. Confirm Blue’s rollback to v1 and Coral’s unchanged v2. Only the director can authorize another limited trial for Coral. In the [lost-reply exercise](#what-if-a-release-reply-is-lost), Blue’s matching receipt, charge and rollback establish what happened. Replaying the job would undo the rollback.
+
+**Change one fact.** What if Coral’s review cost rises by one cent above its [break-even charge](#try-a-changed-condition)? Predict both versions first. Inspect the rollback receipts before treating a STOP decision as a completed rollback.
+
 ## Trace the handoffs
 
 Use this route when deciding where to add a control. The reader supplies the records in a real project. The rightmost column suggests the first check when the evidence breaks.
@@ -260,7 +272,7 @@ For adoption, start with one willing team and a named reviewer. Budget time for 
 
 The release owner has a timeout after Blue applied v2 and then returned to v1. A retry based on the last known approval could put the failed version back. Check the original team, job, build digest and receiver receipt before any resend. Match the attempt to the cost ledger once. Preserve the later rollback and verify Coral’s version separately. If history is missing or disagrees, hold for reconciliation. A historical receipt can confirm a past action. It cannot grant current permission.
 
-Inspect [the recovery exercise](recovery.py) before deciding whether to retry. The caller has no reply.
+**Start a fresh case.** [The recovery exercise](recovery.py) rebuilds the default history in memory on every run. It reads no earlier result. Blue is on v1 and Coral on v2. A run with a 27,201-cent Coral review bill ends with both on v1. If your job, receipt or versions differ, stop and reconcile that run’s own records.
 
 ```sh
 python3 -ESB -c "import json, recovery; print(json.dumps(recovery.lost_reply(), indent=2))"

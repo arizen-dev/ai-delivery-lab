@@ -1,5 +1,7 @@
 # Check your reasoning
 
+[Read the original cases](FIELD_GUIDE.md#make-the-calls) · [Check the evidence](FIELD_GUIDE.md#check-the-case) · [Engineering map](docs/map.md)
+
 **Merge.** Patch A accepts 99 and 100 and rejects 101. Patch B accepts only 99 of those three. Both pass their own tests. The approved inclusive rule selects A. A confirmed change to an exclusive rule selects B. Missing authority requires review. The extra test matters because its expected result comes from outside either patch.
 
 **Release.** At tick 2 the exception applies. At tick 3 it has expired even though the build approval remains valid. Passing the missing test removes the need for the exception. A changed build needs fresh approval. At tick 5 the approval itself expires.
