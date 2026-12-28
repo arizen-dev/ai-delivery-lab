@@ -13,6 +13,8 @@ jobs:
       - name: Run the examples and controls
         run: |
           python3.12 -ESB replay.py
+          python3.12 -ESB journey.py --summary
+          python3.12 -ESB journey.py --missing-review
           python3.12 -ESB pilot.py
           python3.12 -ESB release_policy.py
           python3.12 -ESB -m unittest -v
