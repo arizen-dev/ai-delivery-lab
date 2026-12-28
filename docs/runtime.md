@@ -25,9 +25,16 @@ python3 -ESB feature.py
 python3 -ESB -m unittest -v test_feature
 ```
 
-[The offline check](../feature.py) compares fictional recorded actions against a fixed key. It uses no model. Stable and trial each match 2/3. Hours is unchanged. The trial gains address and loses the mandatory refund referral, so **HOLD**. An absent observation gives **REVIEW**, even though two other actions match. Restoring referral while keeping the gain gives 3/3 and permits consideration of a **limited trial**. [The negative control](../test_feature.py) also withholds a change that loses hours.
+[The offline check](../feature.py) compares saved actions with the owner’s rule. Each version gets two of three right. Both handle hours correctly. The trial fixes the address but answers the refund itself. **HOLD** the change. Restoring the referral while keeping the gain gives 3/3 and permits consideration of a **limited trial**. [Losing the hours answer](../test_feature.py) also blocks the change.
 
-A correct route cannot establish a correct answer. Include a second assessment of text, evidence and observed ticket outcome. In this example a deterministic rule would solve the three known cases. Demand a representative comparison before adding a model.
+Now suppose the address record is missing. The program returns **REVIEW** before scoring either case below. Read the actions you still have.
+
+| Observed refund action | What to do while recovering the missing address record |
+| --- | --- |
+| The system answered the refund itself | Stop automatic refund replies now. Send the affected case to staff. |
+| The system referred the refund | Check that staff received that request. Keep expansion on hold. |
+
+A missing record prevents a full score. It cannot erase a known violation. The exercise never sends a message or classifies new wording. [Trace the handoff](#contain-a-runtime-failure) and assess the answer text, evidence and ticket outcome separately. A fixed rule covers these three known cases. Compare it on representative traffic before adding a model.
 
 ## Design the evaluation before the rollout
 
@@ -44,6 +51,6 @@ For tool-using features, inspect both the sequence of calls and the **resulting 
 
 **First cohort.** Compare an eligible slice to the retained baseline. Monitor request volume, errors, latency percentiles, saturation, queue age, token usage, tool calls, correction rate and supported resolutions. Split by version and risk class. Store the minimum permitted trace, protect source identifiers and expire retained samples. Check the [service monitoring principles](https://sre.google/sre-book/monitoring-distributed-systems/) against user outcomes, including delayed batch failures.
 
-**Incident drill.** Referral completion falls after a prompt release. Stop automatic replies for that class. Check the served versions and compare the raw routing decision, handoff request, receiver receipt and ticket state. If routing is wrong only under the new prompt, restore the compatible configuration and recheck the refund and hours cases. If routing is correct but the queue lost a request, fix delivery and reconcile prior receipts before replaying. If manual review is saturated, pause intake or defer with an explicit status. Rolling back a prompt will not clear a backlog.
+**Incident drill.** Referral completion falls after a prompt release. Stop automatic replies for that class. Check the served versions and compare the raw routing decision, handoff request, receiver receipt and ticket state. If routing is wrong only under the new prompt, restore the compatible configuration and recheck the refund and hours cases. Match each receipt to the exact request. A receipt for another ticket leaves delivery unresolved. Check the receiving queue before retrying. If the ticket is already there, keep it and avoid a duplicate. If the queue lost it, repair delivery and reconcile prior receipts before replaying. If manual review is saturated, pause intake or defer with an explicit status. Rolling back a prompt will not clear a backlog.
 
 For a nightly batch, quarantine unsent outputs and reconcile already delivered actions by batch and item before resuming. Record exposure, owner, correction and regression case. Use the [NIST AI RMF](https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-ai-rmf-10) for risk ownership and the [SSDF generative AI profile](https://csrc.nist.gov/pubs/sp/800/218/a/final) to examine development practices in scope. These exercises provide no compliance determination.

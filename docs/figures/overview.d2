@@ -1,0 +1,71 @@
+# Read each example independently. See replay.review, journey.run and feature.evaluate.
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 10
+  }
+}
+style.fill: "#FFFFFF"
+grid-columns: 1
+grid-gap: 10
+classes: {
+  heading: {
+    width: 364
+    height: 55
+    style: {
+      fill: "#102C40"
+      stroke: "#102C40"
+      font-color: "#FFFFFF"
+      font-size: 25
+      bold: true
+      border-radius: 8
+    }
+  }
+  card: {
+    width: 364
+    height: 130
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#3D739C"
+      font-color: "#193A53"
+      font-size: 22
+      bold: false
+      border-radius: 8
+    }
+  }
+}
+build: "Build software with AI" {class: heading}
+patch: "Reviewer  ·  replay.py\nTwo patches pass their tests.\nWhich one accepts 100 rows\nas the rule requires?" {class: card}
+release: "Release owner  ·  journey.py\nPolicy changed while waiting.\nHold the build until a fresh\napproval and scan are in place." {
+  class: card
+  style: {
+    fill: "#FFF2D7"
+    stroke: "#C1842D"
+    font-color: "#724604"
+  }
+}
+operate: "Operate an AI feature" {
+  class: heading
+  style: {
+    fill: "#493584"
+    stroke: "#493584"
+  }
+}
+feature: "Service owner  ·  feature.py\nBoth versions score 2 out of 3.\nThe trial answers a refund\nrequest instead of sending it\nto a person. Hold the change." {
+  class: card
+  height: 157
+  style: {
+    fill: "#EDE9FB"
+    stroke: "#775CB8"
+    font-color: "#493584"
+  }
+}
+limits: "Three offline simulations\nNo model or live deployment.\nPeople decide what ships." {
+  class: card
+  height: 106
+  style: {
+    fill: "#DDF3E9"
+    stroke: "#328362"
+    font-color: "#154E3D"
+  }
+}

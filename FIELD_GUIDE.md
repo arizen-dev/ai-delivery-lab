@@ -8,10 +8,10 @@
 | --- | --- | --- |
 | Should a model be in the product at all? | [Compare a rule, a draft and an action](docs/map.md#choose-an-architecture) | Current outcome, cost of a mistake and fallback |
 | Did the model improve while users got worse results? | [Try a runtime decision](#try-a-runtime-decision) | Paired cases, handoffs and completed outcomes |
-| Which green patch meets the rule? | [Make the calls](#make-the-calls), then [check the case](#check-the-case) | One boundary input and the approved rule |
+| Both patches pass their tests. Which meets the rule? | [Make the calls](#make-the-calls), then [check the case](#check-the-case) | One boundary input and the approved rule |
 | What can an assistant change? | [Trace the handoffs](#trace-the-handoffs) and [choose controls](#choose-controls-for-the-risk) | Permitted files, tools and independent review |
 | Can a queued build run now? | [Recheck the release](#2-the-release-owner-checks-what-can-run-now) | Current approval and scan for these bytes |
-| Can we reverse one team’s release? | [Compare pins](#3-the-director-checks-what-earned-another-trial) or [reconcile a lost reply](#what-if-a-release-reply-is-lost) | Original receipt, rollback and peer version |
+| Can we reverse one team’s release? | [Compare installed versions](#3-the-director-checks-what-earned-another-trial) or [reconcile a lost reply](#what-if-a-release-reply-is-lost) | Original receipt, rollback and peer version |
 | Which teams can expand? | [Split a pooled result](#which-teams-can-expand) or [change a review bill](#try-a-changed-condition) | Matched acceptances and complete costs per team |
 
 Record your call and what would reverse it in the [team decision record](#team-decision-record).
@@ -20,10 +20,12 @@ Use CPython 3.12 from the repository root. The lab runs offline. [The patch exer
 
 ## Make the calls
 
-**Stop before running the commands.** Give one reader the following facts. Ask them to write down a merge decision, a release decision and a decision for each team. For every hold, name who can clear it and what evidence would change the call.
+Case 1 concerns a file importer. Cases 2 and 3 concern [a separate bundle of ten review instructions](journey.py). Passing the importer tests or approving its patch gives neither team permission to install those instructions.
+
+Before running the commands, write down a merge decision, a release decision and a decision for each team. For every hold, name who can clear it and what evidence would change the call.
 
 1. An approved requirement permits files of **up to 100 rows**. Current code uses `rows < 100`. Patch A changes the operator to `<=`. Patch B changes the test to expect rejection at 100. Both proposed suites pass. Predict behavior at 99, 100 and 101. What if the owner cannot find the approved requirement?
-2. Blue and Coral submit the same version 2 review instructions under policy p1. Both have a reviewer’s approval for the exact build. Protected CI, privacy and smoke checks passed. Before execution, p2 adds a mandatory security scan. Can a fresh scan alone clear either job? Can a renewed approval alone do it?
+2. Blue and Coral submit the same version 2 review instructions under policy p1. Both have a reviewer’s approval for the exact build. Both passed protected continuous integration (CI) checks, privacy checks and basic smoke tests. Before execution, p2 adds a mandatory security scan. Can a fresh scan alone clear either job? Can a renewed approval alone do it?
 3. Each team compares 100 eligible changes with 100 comparable changes handled under the original process. The original process accepted 90 and cost $900. Both pilots have approval and no reported incident. Direct costs include manual fallback. Review and rework are separate.
 
 | Team | Used assistant | Accepted | Direct | Review | Rework |
@@ -71,8 +73,6 @@ The decisive observation is one input, 100. [The independent expectations](test_
 ```sh
 python3 -ESB journey.py
 ```
-
-The importer illustrates the review problem. The artifact in [the connected journey](journey.py) is a bundle of ten review instructions. The lab never builds the importer into that bundle.
 
 Read `releases.blue` and `releases.coral` in the JSON. Both show the same sequence of comparisons.
 

@@ -2,9 +2,17 @@
 
 [Engineering map](map.md) · [Development workflow](development.md) · [Release and recovery](release.md)
 
-A support client is moving from `read(seconds)` to `fetch(*, timeout_ms)`. Most internal calls pass a literal. One plug-in still calls `read(seconds=delay)` and upgrades on its own schedule. The new client defaults to five seconds. The existing public promise is two seconds when omitted, zero for an immediate check, and whole nonnegative seconds otherwise.
+A support screen calls `read(0)` to check for messages without waiting. Another caller uses `read()` and accepts the old interface’s two-second default. Zero is an explicit instruction. Omission asks the interface to supply its default. Treating both as “no value” turns the immediate check into a wait.
 
-**Decide before running.** Which calls can a mechanical rewrite safely migrate? What should happen to `read(0)`, `read()` and `other.read(3)`? Would a successful call to the new client settle all three questions?
+The replacement client, `fetch(*, timeout_ms=5000)`, accepts milliseconds and defaults to five seconds for new callers. Existing callers still expect whole nonnegative seconds and the old default. One plug-in still uses the keyword form and upgrades on its own schedule. A compatibility wrapper keeps the old interface and translates each call.
+
+| Existing call | Required behavior | Call inside the wrapper |
+| --- | --- | --- |
+| `read(0)` | Check immediately | `fetch(timeout_ms=0)` |
+| `read()` | Wait up to two seconds | `fetch(timeout_ms=2000)` |
+| `read(seconds=3)` | Wait up to three seconds | `fetch(timeout_ms=3000)` |
+
+A **codemod** is a program that rewrites source code. Once you verify which function `read` names, the program can replace a literal call such as `read(3)` with `fetch(timeout_ms=3000)`. The exercise assumes that identity. Leave omitted arguments, values calculated at runtime and calls on another object for the wrapper or manual review. Which of `read(0)`, `read()` and `other.read(3)` should this narrow rewrite change?
 
 ## Split the change by what you know
 
@@ -14,7 +22,7 @@ A support client is moving from `read(seconds)` to `fetch(*, timeout_ms)`. Most 
 | Compatibility wrapper | External callers, values computed at runtime and omitted defaults | Old signature, approved behavior, exact arguments observed at the new boundary |
 | Bounded assistant proposal | A small adapter where old and new conventions differ | Reviewer-owned examples and the same controls as a hand-written adapter |
 
-For one wrapper, a direct edit is a good baseline. If using an assistant, give it the pinned client signature, the approved compatibility rule and one representative caller. Request a diff limited to the adapter. Keep the tests, dependencies and release settings outside its write scope. Ask it to flag any rule it cannot translate. A proposed shortcut, `(seconds or 2) * 1000`, looks reasonable until a caller passes zero.
+For one wrapper, a direct edit is a good baseline. If using an assistant, give it the pinned client signature, the approved compatibility rule and one representative caller. Request a diff limited to the adapter. Keep the tests, dependencies and release settings outside its write scope. Ask it to flag any rule it cannot translate. Python treats zero as false, so `(seconds or 2) * 1000` sends 2,000 milliseconds for an immediate check.
 
 ## Rehearse the migration offline
 
@@ -84,7 +92,7 @@ If the owner formally changes the default for **new callers only**, keep the two
 
 ## Count the work and plan the exit
 
-Suppose 40 eligible calls take three minutes each to change and review by hand. A codemod takes 45 minutes to prepare and one minute per changed site to inspect. That is 120 versus 85 minutes, a 35-minute saving before integration. At 22 sites the edit costs 66 minutes by hand and 67 with the tool. Include skipped-site review and the adapter’s maintenance in the plan. If an assistant saves ten drafting minutes but adds fifteen review minutes, the team spends five minutes more. These are illustrative estimates. Record actual review and rework time per accepted change in the [team worksheet](../FIELD_GUIDE.md#team-decision-record).
+Suppose 40 eligible calls take three minutes each to change and review by hand. A codemod takes 45 minutes to prepare and one minute per changed site to inspect. That is 120 versus 85 minutes, a 35-minute saving before integration. At 22 sites the edit costs 66 minutes by hand and 67 with the tool. Include skipped-site review and the adapter’s maintenance in the plan. If an assistant saves ten drafting minutes but adds fifteen review minutes, the team spends five minutes more. Record actual review and rework time per accepted change in the [team worksheet](../FIELD_GUIDE.md#team-decision-record).
 
 Ship the wrapper first while the previous client remains available. Migrate one caller group, watch immediate-check failures and timeout rates separately, then widen. If zero begins waiting, stop the batch and revert the affected call sites to the last verified adapter. If that adapter caused the regression, restore the previous client and wrapper together after moving any new-only callers back. Replay the three boundary cases and check an unaffected plug-in.
 

@@ -2,7 +2,7 @@
 
 [Engineering map](map.md) · [Review a change](development.md) · [Decide on expansion](adoption.md)
 
-A build can pass review, wait in a queue and lose permission before it runs. A release can also succeed while its caller sees a timeout. The first question needs current authority. The second needs historical evidence. Keep both records.
+A build can pass review, wait in a queue and lose permission before it runs. A release can also succeed while its caller sees a timeout. Before starting, check whether this team can still release this build. Before retrying, check the destination for a record of what already happened.
 
 ## Follow the artifact
 

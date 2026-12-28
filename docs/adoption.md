@@ -2,7 +2,7 @@
 
 [Engineering map](map.md) · [Development choices](development.md) · [Release and recovery](release.md)
 
-A director sees lower cost and more accepted work. A team lead says two important jobs went unfinished. Both observations can be true. Start with the decision the director can actually make, such as whether to fund one more window for one workflow under a named reviewer.
+Dispatch spent $52 less and got four more jobs accepted. The director asks whether both teams should run another trial. You lead Priority. Before you answer, ask for [Priority’s acceptance count before and after the change](#read-the-decision-at-the-right-level).
 
 ## Set the decision rights
 
@@ -49,7 +49,15 @@ python3 -ESB pilot.py
 python3 -ESB -m unittest -v test_dispatch test_pilot test_rollout
 ```
 
-In [dispatch](../dispatch.py), each team has 50 eligible jobs. The pooled result moves from 88 accepted at $880 to 92 at $828. In the first comparison Priority falls from 48 to 46, while Routine gains six. Hold back Priority expansion and ask which cases changed. In the next comparison Priority retains 48 and Routine reaches 44. Both now qualify for another trial at exactly the same pooled result. Missing Priority rework in the last comparison leaves Priority and Combined at `REVIEW`. Routine’s evidence remains complete.
+In [dispatch](../dispatch.py), each team has 50 eligible jobs. Priority used to get 48 accepted and Routine 40. The first two comparisons look identical on the director’s report. Acceptances rise from 88 to 92 and spending falls from $880 to $828.
+
+- **46 Priority, 46 Routine.** Routine gained six. Two fewer Priority jobs were accepted. Stop the Priority trial and find out which jobs it lost. Routine qualifies for another limited trial.
+- **48 Priority, 44 Routine.** Priority kept its acceptance count and cut its cost per acceptance from $10 to $9. Both qualify for another limited trial.
+- **Same 48 and 44, but Priority’s rework bill is missing.** Ask Finance for the bill. Priority and Combined now read `REVIEW`. Routine still qualifies.
+
+Even a team with the same jobs and the same acceptance count can lose a required outcome. Suppose two of three requests pass in each run. The new service fixes an address reply but skips a mandatory refund referral. [Check each action](runtime.md#run-a-paired-decision) and stop automatic refund replies. A missing receipt leaves the handoff unverified. A cheaper run and an available reviewer cannot prove delivery.
+
+Before widening the trial, [check who can finish the reviews by the deadline](#can-the-reviewer-finish).
 
 In [the wider pilot](../pilot.py), Blue has the highest use and two fewer acceptances. Violet costs about $8.72 per acceptance but has a safety incident. Assign the former to the workflow lead for investigation and the latter to the incident owner for containment. A low average cannot clear either stop.
 
