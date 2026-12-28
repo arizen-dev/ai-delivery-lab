@@ -34,6 +34,14 @@ python3 -ESB -m unittest -v test_journey test_skills
 
 In [the journey](../journey.py), both teams submit the same v2 bundle. The p1 check allows it. Under p2, inspect `security_scan_only` and `renewed_without_scan`. Each holds. The release needs both a current approval for that team and a security scan. Exchanging approvals across teams fails even with identical bytes. A held team gets no release receipt. The exercise trusts the supplied scan result and identities.
 
+## When can approval be withdrawn?
+
+Keep Blue’s v2 files and passing scan fixed. If the reviewer withdraws approval before the final p2 check, Blue stays on v1. What happens if the reviewer withdraws it just after `ALLOW`?
+
+In this simulation, [`journey.release`](../journey.py) checks a snapshot. [`skills.deploy`](../skills.py) then checks the team, version and file manifest. It never consults the reviewer again. Blue moves to v2 just as it would with approval intact, even though a fresh policy check would now hold the release. Coral’s version stays unchanged.
+
+If withdrawal must stop every pending installation, the receiver needs to check the current grant for that team, policy and build in the same transaction that changes the installed version. Make withdrawals use the same ordering. If withdrawal commits first, refuse the write. If installation commits first, preserve the receipt and assess rollback. The lab has no live approval service.
+
 ## Choose how much to expose
 
 Use a team pin when failures can be contained within a team. Use a feature switch when the risky path can be bypassed without changing the installed package. A switch cannot reverse a completed write. For a database format change, first verify that the previous reader can consume records written by the new version. If it cannot, keep compatible reads during the transition or plan a separate data recovery before allowing writes.

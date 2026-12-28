@@ -58,3 +58,14 @@ Match each receipt to the exact request. A receipt for another ticket leaves del
 If manual review is saturated, pause intake or defer with an explicit status. Rolling back a prompt will not clear a backlog.
 
 For a nightly batch, quarantine unsent outputs and reconcile already delivered actions by batch and item before resuming. Record exposure, owner, correction and regression case. Use the [NIST AI RMF](https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-ai-rmf-10) for risk ownership and the [SSDF generative AI profile](https://csrc.nist.gov/pubs/sp/800/218/a/final) to examine development practices in scope. These exercises provide no compliance determination.
+
+### Did the alerts catch both failures?
+
+In a paper exercise, reviewers independently confirm that two refund requests, `R14` and `R25`, received automatic answers when staff should have handled them. The monitor emitted two alerts in the same window. Match each alert to its request before counting coverage.
+
+| Alerts | Confirmed failures detected | Action |
+| --- | --- | --- |
+| `R14`, `R14` | 1 of 2 | Investigate why the monitor missed `R25`. |
+| `R14`, `R25` | 2 of 2 | Check that staff took over both requests. |
+
+Both runs still require containment. Keep automatic refund replies paused even if the overall resolution rate improved. If the review log is missing, report two alerts and unknown coverage. An alert count alone cannot establish how many failures occurred. Investigate any known violation immediately.

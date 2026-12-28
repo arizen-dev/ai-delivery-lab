@@ -97,6 +97,8 @@ python3 -ESB journey.py
 
 Compare `releases.blue` and `releases.coral` in the JSON. Only the final delivery check can change the installed version (the pin). When it succeeds, the receipt identifies the team, version and digest of the bundle that ran. A changed file or a missing required control leaves the affected team at v1 with no receipt and no expansion assessment. [The journey tests](test_journey.py) exercise both failures.
 
+[What if Blue loses approval after the check?](docs/release.md#when-can-approval-be-withdrawn) Follow the decision through the write that installs v2.
+
 ### 3. The director checks what earned another trial
 
 Once a team has installed the bundle, the director needs to know what it cost to get a change accepted. Add direct, review and rework costs **together**, then divide by the number of accepted changes. Count each acceptance once, even if someone had to finish the work manually.
@@ -110,6 +112,8 @@ Usage answers a separate question. Of the 100 eligible changes, how many involve
 | Coral | ($580 + $180 + $68) / 92 = $9 | CONTINUE. Director can authorize another limited window. |
 
 Blue accepted two fewer changes at the same unit cost, so the release owner rolls Blue back. Coral accepted two more at a lower unit cost and qualifies for another limited trial.
+
+Before adding work, [check the reviewer’s schedule](docs/adoption.md#can-the-reviewer-finish). Can a qualified reviewer finish the new files between arrival and deadline while keeping existing commitments?
 
 To verify the rollback, compare `applied_pins` with `final_pins`. Both teams reached v2. In `rollback.by_team.blue`, compare `reverses` with `releases.blue.receipt`. The new `receipt` identifies Blue’s v1 bundle. Check its digest against the SHA-256 of the compact JSON encoding of the sorted file names and file digests in [the approved manifest](skills.py). Coral stays at v2. The hypothetical `shared_revert_if_chosen` would also move Coral to v1.
 
