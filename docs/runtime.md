@@ -36,6 +36,12 @@ Now suppose the address record is missing. The program returns **REVIEW** before
 
 While the score is incomplete, act on any violation the available records already show. The exercise never sends a message or classifies new wording. [Trace the handoff](#contain-a-runtime-failure) and assess the answer text, evidence and ticket outcome separately. A fixed rule covers these three known cases. Compare it on representative traffic before adding a model.
 
+### Did staff take over in time?
+
+Keep the corrected 3/3 routing result, including the hours and address answers. On paper, staff must take over refund R14 by 10:00 inclusive. The service logged a referral at 09:58. What would you enter in the [team decision record](../FIELD_GUIDE.md#team-decision-record)?
+
+Without a matching staff receipt, leave completion unknown and check the original ticket before retrying. A receipt showing takeover at 10:00 meets the deadline. Change only that time to 10:01 and the team missed the target. Hold expansion and inspect the queue. The routing score stays 3/3 in all three cases.
+
 ## Design the evaluation before the rollout
 
 1. **Service owner** records the target outcome, time window, mandatory referral types, allowed data, human capacity and cost ceiling. Hold cases with disputed authority. Write down what happens when the fallback queue fills.

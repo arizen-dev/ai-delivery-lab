@@ -1,6 +1,6 @@
 # Engineering map · AI in software delivery
 
-[Offline first run](../README.md#run-a-two-team-rollout) · [Worked decisions](../FIELD_GUIDE.md) · [Worksheet](../FIELD_GUIDE.md#team-decision-record)
+[Design an AI factory and plan adoption](factory.md) · [Offline first run](../README.md#run-a-two-team-rollout) · [Worked decisions](../FIELD_GUIDE.md) · [Worksheet](../FIELD_GUIDE.md#team-decision-record)
 
 Engineering teams can use AI to develop software, build a feature that calls a model, or do both. The map follows a proposed change from the original requirement through review, release and recovery. Team leads can also use it to decide whether to expand a pilot.
 
@@ -18,6 +18,15 @@ Consider a shop that limits imports to 100 rows. A coding assistant might help a
 [Import boundary](imports.md) · [Maintenance](maintenance.md) · [Runtime evaluation and incident response](runtime.md) · [Review capacity](adoption.md#can-the-reviewer-finish)
 
 **Reading the evidence.** The Python exercises use synthetic inputs. The [runtime drill](../FIELD_GUIDE.md#try-a-runtime-decision) works on paper. The production designs below require your own authorized data, identity service, build system, model access and monitoring wherever applicable. No integration is enabled here.
+
+### Return with a decision
+
+| Question | Evidence to inspect |
+| --- | --- |
+| Can I delegate this change? | [Coding agent brief and independent acceptance](development.md#compare-a-coding-agent-with-the-direct-fix). Change the [prompt, model or tool](development.md#which-change-earned-another-trial) one at a time. |
+| The feature routed correctly. Did anyone take over? | [Check a matching staff receipt against the deadline](runtime.md#did-staff-take-over-in-time). |
+| Is the feature flag enough for rollback? | [Test the old reader on the saved queue](release.md#can-the-old-build-read-the-queue). |
+| Should we expand a cheaper pilot? | [Compare cohorts at the same age](adoption.md#has-the-saving-survived-a-week) and [check reviewer availability](adoption.md#can-the-reviewer-finish). |
 
 ## Start with the problem
 

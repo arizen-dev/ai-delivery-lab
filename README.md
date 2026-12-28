@@ -1,8 +1,8 @@
 # AI Delivery Lab
 
-AI Delivery Lab is a collection of offline Python exercises for engineers, code reviewers and team leads. When an AI assistant helps write code, reviewers need to check the change against the original requirement. When a service calls a model, the team also needs to monitor what the service does for users after release.
+AI Delivery Lab shows teams how to build a delivery process and review code written with a coding assistant. Reviewers test a patch against the approved requirement. Team leads then make three separate decisions about release, recovery and expansion.
 
-The [engineering map](docs/map.md) follows both paths from requirements and review through rollout, recovery and adoption. The exercises use fictional records to simulate releases and replay service actions. They do not deploy software or measure developer productivity.
+[Design an AI software factory](docs/factory.md) for a first team and plan wider adoption, or follow the [engineering map](docs/map.md) from development to operations. A service that calls a model also needs evidence of what happened to its users. The offline Python exercises use fictional records. They simulate releases and replay service actions without deploying software or measuring developer productivity.
 
 To follow a release, [check the approval and scan for a build](FIELD_GUIDE.md#2-the-release-owner-checks-what-can-run-now), then [compare costs and accepted changes by team](FIELD_GUIDE.md#3-the-director-checks-what-earned-another-trial). If you prefer to make the decisions yourself, begin with the [two-team rollout](#run-a-two-team-rollout) before opening those tables.
 

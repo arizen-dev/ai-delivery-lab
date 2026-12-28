@@ -50,6 +50,15 @@ Use a team pin when failures can be contained within a team. Use a feature switc
 
 To make that decision during a live trial, agree in advance on the population, minimum exposure, delayed-error window, stop rule and rollback owner. Track latency and failure rate per version, including requests diverted to fallback. The [Google SRE Workbook on canary releases](https://sre.google/workbook/canarying-releases/) covers comparison design. The lab changes in-memory pins and routes no traffic.
 
+### Can the old build read the queue?
+
+In this paper exercise, a feature flag lets v2 save an import failure as a list of reasons. The v2 reader handles both lists and the old single text field. The v1 reader expects text. After a canary fails, the release owner switches off list writes. Nobody knows yet what reached the retry queue. Is it safe to reinstall v1?
+
+**Unknown.** Keep the compatible v2 reader and pause affected retries. Verify that new writes use text. Before rolling back, inspect the saved records the old worker would receive, including delayed retries.
+
+- **Only text remains.** Replay a copy through v1 and check the displayed reason. If it matches, the format check clears rollback.
+- **One list remains.** The flag leaves that record untouched. Keep the compatible reader until the worker drains the list safely or the data owner verifies a lossless conversion. Repeat the v1 check on the remaining queue and an ordinary text record.
+
 ## Recover after a timeout
 
 [Trace the default release](../FIELD_GUIDE.md#from-approval-to-recovery). Blue applied v2 and later rolled back to v1. Coral still uses v2. Predict what happens if the caller resends Blue’s original request.

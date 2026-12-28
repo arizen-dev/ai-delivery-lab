@@ -41,6 +41,18 @@ Use three views together.
 
 [The decision rule](../rollout.py) evaluates supplied windows. It cannot prove the identity of the underlying jobs or the accuracy of the ledger. A known stop condition takes precedence over missing information. For example, an observed safety incident still stops the trial while a bill is missing.
 
+### Has the saving survived a week?
+
+On paper, a team compares a checklist with an assistant on the same 20 changes. Both runs finish with all 20 accepted, approval in place and no incidents. Allow seven days after each run finishes for corrections. The checklist cost $200 through day seven. The assisted run shows $180 on day two. Can the director count a $20 saving?
+
+Wait until both cohorts have seven full days of follow-up. Match corrections to the original jobs and count each charge once. A day-six fix keeps the change accepted, so the denominator stays at 20.
+
+- If Finance cannot verify the rework bill, keep the decision at `REVIEW`. The unconfirmed amount could erase the saving.
+- A $30 correction brings the assisted total to $210, or $10.50 per acceptance against $10. `STOP` expansion and keep the checklist.
+- If Finance confirms zero extra cost instead, $180 / 20 is $9. `CONTINUE` allows another limited trial.
+
+A dated job list and the two bills suffice for this check. The script takes the totals you supply and cannot tell how long either cohort was observed.
+
 ## Read the decision at the right level
 
 From the repository root, run these offline examples.

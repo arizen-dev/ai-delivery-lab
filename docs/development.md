@@ -66,3 +66,62 @@ python3 -ESB -m unittest -v test_decisions.Review.test_patch
 The baseline fails its unit test, but both proposed repairs pass. To see which behavior changed, compare the values under `99/100/101`. The code change yields `True True False`. The test change yields `True False False`. The first matches “up to 100” and the second matches “under 100.” Without an approved rule, both require review.
 
 Keep the [review record](../checklist.md) with the revision and the unchanged example. Add a held-out case drawn from a different failure mechanism, such as a header row, when the parser is in scope. Passing the three numeric inputs gives no evidence about that parser. Hand the reviewed revision and remaining gaps to the [release owner](release.md#follow-the-artifact).
+
+## Compare a coding agent with the direct fix
+
+An engineer can fix the comparison by hand. What evidence would justify letting an agent handle the next importer change? Start by giving it a task small enough to reject.
+
+> In this synthetic checkout, the validator receives a count of data rows. Under R3, 100 must pass and 101 must fail. Inspect the validator and its caller. Propose a validator diff and explain the result for 99, 100 and 101. If the validator alone rejects 100 under R3, propose the fix. If the caller includes a header in the count or two approved rule editions conflict, stop and show the discrepancy.
+
+Give the agent read access to those files, the approved rule and the failing example. Allow a scratch edit to the validator and a local test command. Keep the protected tests, release credentials and merge decision outside its workspace. Enforce those limits in the runner. A prompt alone cannot enforce them.
+
+### Can two green changes both be wrong?
+
+Suppose the owner adds R4. Empty imports must now fail. Accept integer counts from 1 through 100 inclusive. The proposed patches still target the original problem. Which would you accept under R4?
+
+From the source root, run the trusted fixtures below with CPython 3.12. This adds an independent check in a temporary directory for each proposal. Keep the examples fixed while changing the code under test. Never run untrusted proposals in this unsandboxed exercise.
+
+```sh
+python3 -ESB - <<'PY'
+from replay import CURRENT, FIX_CODE, FIX_TEST, TEST, run
+
+# Reviewer-owned examples for the new rule. They survive a test-only edit.
+protected = """
+import unittest
+from importer import accepts
+
+class OwnerExamples(unittest.TestCase):
+    def test_examples(self):
+        observed = [accepts(n) for n in (0, 1, 99, 100, 101)]
+        self.assertEqual(observed, [False, True, True, True, False])
+"""
+for name, code, submitted in (
+    ("operator", FIX_CODE, TEST),
+    ("test edit", CURRENT, FIX_TEST),
+    ("direct R4", "def accepts(n):\n    return 1 <= n <= 100\n", TEST),
+):
+    print(name, run(code, submitted)[0], run(code, protected)[0])
+PY
+```
+
+<details>
+<summary>Compare the submitted test with the reviewer’s test</summary>
+
+Both proposals print `True False`. Both accept zero. The test edit also preserves rejection of 100. The direct R4 implementation prints `True True`. These examples cover integer boundaries only. If the owner has yet to confirm what zero means, request a decision before making it a release condition.
+
+</details>
+
+### Which change earned another trial?
+
+Take one baseline with a pinned prompt, model and tool adapter. Use a fresh checkout per attempt. The following are **hypothetical** records for R4. The exercise above checks patch behavior. It makes no model calls.
+
+| Only change from baseline | Saved result | Review decision |
+| --- | --- | --- |
+| None | Operator patch and green submitted test | Reject on zero. |
+| Prompt names the lower bound explicitly | Direct R4 patch | Pass the boundary check. Inspect scope and the remaining tests. |
+| Model revision | Test edit and green submitted test | Reject the behavior and investigate the write outside the assignment. |
+| Test adapter revision | Reports success but produces no patch or test record | Mark the run unverified. Repair evidence capture before comparing. |
+
+Compare each row with the original configuration. Combining the new prompt and model would answer a different question. Keep the task, starting revision, accessible files, permissions, time and call limits, independent tests and scoring rule fixed. Record actual tool inputs, exit status, diff and reviewer corrections. Repeat variable runs on matched tasks. Include failed attempts and unresolved runs in the denominator.
+
+Compare accepted changes, review minutes and total cost against the direct fix. Keep the direct route if the agent saves no work or weakens a control. A correct patch still needs a [separate release decision](release.md#when-can-approval-be-withdrawn). Compare [equally mature cohorts](adoption.md#has-the-saving-survived-a-week) before expanding.
