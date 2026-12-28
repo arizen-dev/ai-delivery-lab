@@ -71,7 +71,7 @@ Prefer a fixed sequence when the steps are known. Allow an agent to choose the n
 
 ## Review the change
 
-[Run the independent boundary check](development.md#run-the-independent-check)
+[Run the independent boundary check](development.md#run-the-independent-check) · [Weigh missed defects against unnecessary holds](development.md#when-is-a-validator-worth-keeping)
 
 Compare implementation, tests, dependencies and configuration against the original revision. Ask the reviewer to derive one expected result before seeing the proposed assertion. [Run the boundary case](../FIELD_GUIDE.md#1-the-reviewer-checks-the-rule). If both patches pass, the rule owner’s example at exactly 100 distinguishes them.
 

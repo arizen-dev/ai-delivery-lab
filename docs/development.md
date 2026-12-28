@@ -67,6 +67,50 @@ The baseline fails its unit test, but both proposed repairs pass. To see which b
 
 Keep the [review record](../checklist.md) with the revision and the unchanged example. Add a held-out case drawn from a different failure mechanism, such as a header row, when the parser is in scope. Passing the three numeric inputs gives no evidence about that parser. Hand the reviewed revision and remaining gaps to the [release owner](release.md#follow-the-artifact).
 
+## When is a validator worth keeping?
+
+A team asks a coding assistant to fix an import limit. The proposed patch counts lines. A second checker also counts lines. The two agree. Would you let that checker block a merge?
+
+The owner allows **up to 100 data records** in this headerless file. A quoted item name can contain a newline. Start with 99 records. Finish with one ordinary item, one item split over two lines, or two separate items. **Write the three expected decisions** before running the code. What changes if the caller cannot confirm the file format?
+
+Run this from the repository root with Python 3.12. The line count stands in for both the patch and the proposed checker. Compare them with [the existing parser](../intake.py) against the owner’s examples.
+
+```sh
+python3 -ESB - <<'PY'
+from intake import count_records, decision
+
+for name, tail in [
+    ("plain", "pear,2\n"),
+    ("quoted", '"red\npear",2\n'),
+    ("extra", "pear,2\nplum,1\n"),
+]:
+    text = "apple,1\n" * 99 + tail
+    physical = len(text.splitlines())
+    records = count_records(text, False)
+    print(name, physical, records, decision(physical), decision(records))
+    print("format unknown", decision(count_records(text, None)))
+PY
+```
+
+<details>
+<summary>Decide which check to keep</summary>
+
+| Tail | Lines | Records | Line counter | Owner expects |
+|---|---:|---:|---|---|
+| Plain | 100 | 100 | Accept | Accept |
+| Quoted | 101 | 100 | Reject | Accept |
+| Extra | 101 | 101 | Reject | Reject |
+
+The parser matches all three expectations. If agreement with the line counter is the gate, the broken patch passes and the correct parser gets blocked on the quoted item. A second reviewer using only the reported line count faces the same blind spot. Missing format information returns `REVIEW` in all three cases.
+
+</details>
+
+Keep the [raw fixtures and expected decisions](imports.md#run-the-competing-explanations) outside the proposed patch. Run each candidate on them. If a valid dialect is missing from the specification, ask the file owner to settle it. If candidates repeatedly fail a clear rule, try better examples or a stronger generator on the same fixtures. Count how often each proposal passes the independent check and how much review it takes.
+
+**Price the check.** Suppose a reviewer spends six minutes per patch on this rule alone. For 12 patches that is 72 minutes. A protected check takes 24 minutes to maintain this cycle and two minutes per patch to inspect. Each unnecessary hold costs another 12 minutes. Across all 12 patches the check takes 48 minutes with no false holds, 60 with one and 72 with two. At equal defect detection, a third false hold makes manual review cheaper. These are planning assumptions. Record missed defects separately. A faster check that admits a prohibited import fails the trial.
+
+For a one-off edit, a reviewer can run the three files by hand. Automate when repeated checks save time and preserve detection. [Compare the next proposal](#which-change-earned-another-trial) or [follow the accepted change into release](factory.md#connect-the-pieces-on-one-change).
+
 ## Compare a coding agent with the direct fix
 
 An engineer can fix the comparison by hand. What evidence would justify letting an agent handle the next importer change? Start by giving it a task small enough to reject.
