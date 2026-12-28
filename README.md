@@ -10,7 +10,7 @@ Bring Python 3.12 and a source copy. The lab supplies fictional requirements, re
 | --- | --- | --- |
 | Select a first pilot | [Choose a reversible task and name the reviewer](FIELD_GUIDE.md#choose-controls-for-the-risk) | Broad adoption when you lack a baseline, fallback or owner. |
 | Give an assistant more autonomy | [Check a proposed patch](#1-both-patches-pass) and [recheck current authority](FIELD_GUIDE.md#2-the-release-owner-checks-what-can-run-now) | Write access until independent tests and recovery work. |
-| Expand across teams | [Compare accepted changes, incidents and total costs](#3-five-teams-one-rollout-decision) | A shared default when teams need independent recovery. |
+| Expand across teams | [Compare five teams](#3-five-teams-one-rollout-decision) and [check what pooled gains hide](FIELD_GUIDE.md#which-teams-can-expand) | A shared default when teams need independent recovery. |
 | Contain a failure | [Trace the applied version and undo one rollout](FIELD_GUIDE.md#stop-recover-and-reassess) | Restarting work until the incident owner clears it. |
 
 ## Run a two-team rollout

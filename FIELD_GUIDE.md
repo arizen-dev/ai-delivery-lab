@@ -150,6 +150,27 @@ Read the three output blocks in order. The first line of each names Priority’s
 
 Use one [decision record](#team-decision-record) per team. Combined is a cross-check on the two windows. It grants no team permission. The exercise fixes complete trial costs at $9 per acceptance and supplies fictional outcomes. Check capacity separately before expanding. If 30 jobs need qualified review and only 24 fit the window, six must wait. The script does not measure that queue.
 
+### Try a different team size
+
+A returns team has 20 eligible jobs. It used assistance on 18. Count all accepted jobs in each matched window, including manual fallback. Set `eligible` explicitly because `pilot` defaults to 1,000. Each `window` takes the accepted count followed by direct, review and rework costs in integer cents. Predict the decision before and after Finance supplies the missing bill.
+
+```sh
+python3 -ESB - <<'PY'
+from rollout import decide, pilot, window
+
+row = pilot("Returns", "Triage", used=18, approved=True,
+            baseline=window(16, 13000, 2000, 1000),
+            ai=window(17, 12300, 2000, None))
+row["eligible"] = 20
+for bill in (None, 1000):
+    row["ai"]["rework_cents"] = bill
+    result = decide(row)
+    print(result["decision"], result["ai"]["cents_per_accepted"])
+PY
+```
+
+With the bill missing, expect `REVIEW None`. With $10 of rework, expect `CONTINUE 900`. The cost per acceptance fell from $160 / 16 to $153 / 17. The team can consider another trial.
+
 ## Try a changed condition
 
 Give a fresh reader Coral’s figures. Keep the 92 acceptances, $580 direct cost and $68 rework. Finance first loses the review bill, then recovers it. **Before running anything**, write the largest total review charge in cents that still allows continuation. Predict the next cent, the two teams’ final pins and who acts when the bill is missing.
