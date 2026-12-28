@@ -145,7 +145,28 @@ For adoption, start with one willing team and a named reviewer. Budget time for 
 
 The release owner has a timeout after Blue applied v2 and then returned to v1. A retry based on the last known approval could put the failed version back. Check the original team, job, build digest and receiver receipt before any resend. Match the attempt to the cost ledger once. Preserve the later rollback and verify Coral’s version separately. If history is missing or disagrees, hold for reconciliation. A historical receipt can confirm a past action. It cannot grant current permission.
 
-This is a design exercise. The lab stores the original and compensating actions in memory. It cannot recover an interrupted external write. A durable implementation needs a stable operation identifier and an authoritative receiver lookup. Start with manual reconciliation when the receiver cannot guarantee either.
+Inspect [the recovery exercise](recovery.py) before deciding whether to retry. The caller has no reply.
+
+```sh
+python3 -ESB -c "import json, recovery; print(json.dumps(recovery.lost_reply(), indent=2))"
+```
+
+Predict Blue’s current version, the number of times Blue received v2 and the number of charges after two lookups. Run `python3 -ESB recovery.py` to compare a single blind retry from the same starting state.
+
+<details>
+<summary>Check the effects and decide what to do</summary>
+
+| Action | Blue now | Coral now | Blue v2 applications | Blue v2 charges |
+| --- | --- | --- | ---: | ---: |
+| After rollback | v1 | v2 | 1 | 1 |
+| Check the matching history twice | v1 | v2 | 1 | 1 |
+| Retry blindly after rollback | v2 | v2 | 2 | 2 |
+
+The manual check confirms the earlier delivery and leaves the rollback in force. The retry actually reapplies v2 in the simulation. Both applications return the same receipt fields. Compare the records and their counts before trusting a matching digest. A missing receipt, a charge for the wrong team or a conflicting late reply means HOLD. The release owner must resolve the disagreement before considering any new action.
+
+</details>
+
+This exercise withholds the reply and supplies a synthetic job ID and one charge per Blue v2 application. Rollback is a separate job. These charges are independent of the pilot costs. The lab keeps its records in memory and cannot recover an interrupted external write. A durable implementation needs a stable operation identifier and an authoritative receiver lookup. Start with manual reconciliation when the receiver cannot guarantee either.
 
 ## Further reading
 
