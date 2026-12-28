@@ -81,7 +81,7 @@ python3 -ESB -m unittest -v
 | Decision | Implementation | What to change |
 | --- | --- | --- |
 | Merge | [Two repairs](replay.py) and [independent checks](test_decisions.py) | Predict the boundary under a different approved rule. |
-| Release | [Policy check](release_policy.py) | Run `python3 -ESB release_policy.py` to see 37 decisions. Compare a frozen approval with a fresh check. |
+| Release | [Policy check](release_policy.py) | Run `python3 -ESB release_policy.py` to compare the original decision with a fresh check for each of 37 cases. |
 | Rollout | [Matched pilot](pilot.py), [decision rule](rollout.py) and [team versions](skills.py) | Try 91 accepted changes for Blue and reassess the cost. |
 
 The pilot figures and code changes are invented. The modules illustrate separate decisions. They do not execute a connected deployment or measure a coding assistant. Keep real code and records out of this lab.
