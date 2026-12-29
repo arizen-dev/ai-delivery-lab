@@ -5,6 +5,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
+from .change import check_change
 from .inputs import instant, read_json
 from .prs import audit, git_rows, github_rows
 from .release import check
@@ -36,11 +37,29 @@ def main():
         "--at",
         help="ISO timestamp with offset for a historical decision (default: now)",
     )
+    change = sub.add_parser(
+        "check-change",
+        help="inspect a Git patch and JUnit results without applying the patch",
+    )
+    change.add_argument("patch", type=Path, help="output of git diff")
+    change.add_argument("report", type=Path, help="current JUnit XML")
+    change.add_argument(
+        "--baseline", type=Path, help="prior JUnit XML for the same suite"
+    )
+    change.add_argument(
+        "--protect",
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="hold if this exact repository-relative path changed (repeatable)",
+    )
     args = parser.parse_args()
     try:
         if args.command == "audit-prs":
             rows = git_rows if args.format == "git" else github_rows
             return audit(rows(args.export), args.reviewer_ceiling)
+        if args.command == "check-change":
+            return check_change(args.patch, args.report, args.baseline, args.protect)
         at = instant(args.at) if args.at is not None else datetime.now(UTC)
         return check(read_json(args.policy), read_json(args.receipts), at)
     except (OSError, UnicodeError, OverflowError):

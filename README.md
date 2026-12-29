@@ -2,6 +2,8 @@
 
 A practical guide to building a team delivery process and reviewing AI-assisted changes.
 
+**Did a green job lose a test?** [Compare a Git patch and two JUnit reports](ARCHITECTURE.md#check-a-real-change). Inspect the previous test identities before using the build for a release decision. [When a plain CI check suffices](TRADEOFFS.md).
+
 **Can reviewers keep up? Can each team ship this build?** Audit a local pull request export and check release receipts against each team’s approved skill versions. Both commands run offline and leave your systems unchanged.
 
 From the checkout in a Python 3.12 virtual environment, install the CLI. Keep your exports outside the repository. Use aliases for team and reviewer IDs.

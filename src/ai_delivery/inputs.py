@@ -1,4 +1,4 @@
-"""Small, offline input boundary for the two commands."""
+"""Bounded local exports shared by the delivery checks."""
 
 import json
 import re

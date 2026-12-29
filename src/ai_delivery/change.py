@@ -1,0 +1,196 @@
+"""Read a Git patch and JUnit results without applying or executing either input."""
+
+import os
+import subprocess
+from dataclasses import dataclass, field
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from xml.etree import ElementTree as ET
+
+from .inputs import read_text, token
+
+
+def patch_stats(path):
+    patch = read_text(path).encode()
+    headers = [
+        line[11:] for line in patch.split(b"\n") if line.startswith(b"diff --git ")
+    ]
+    if not headers or not patch.startswith(b"diff --git "):
+        raise ValueError("supply a nonempty unified git diff")
+    # Git strips the first path component by default, even with --no-prefix.
+    if any(
+        not row.startswith((b"a/", b'"a/')) or not (b" b/" in row or b' "b/' in row)
+        for row in headers
+    ):
+        raise ValueError("generate a root-relative patch with a/ and b/ prefixes")
+
+    # Let Git parse its quoting, counts and binary markers. No index or checkout.
+    def parse(directory, *flags):
+        result = subprocess.run(
+            ["git", "apply", "--numstat", "-z", *flags, "--"],
+            check=False,
+            input=patch,
+            cwd=directory,
+            env={
+                "PATH": os.defpath,
+                "GIT_CONFIG_NOSYSTEM": "1",
+                "GIT_CONFIG_GLOBAL": os.devnull,
+                "GIT_CEILING_DIRECTORIES": str(Path(directory).parent),
+            },
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=15,
+        )
+        records = result.stdout.split(b"\0")
+        if result.returncode or records[-1] or len(records) != len(headers) + 1:
+            raise ValueError("Git could not read every change in the patch")
+        return [r.split(b"\t", 2) for r in records[:-1]]
+
+    with TemporaryDirectory() as tmp:
+        rows = parse(tmp)
+        names = {name for _, _, name in rows}
+        if b"\nrename from " in patch:
+            # Forward numstat only lists the destination. Protect both paths.
+            names.update(name for _, _, name in parse(tmp, "--reverse"))
+    added = sum(int(a) for a, _, _ in rows if a != b"-")
+    removed = sum(int(d) for _, d, _ in rows if d != b"-")
+    binary = sum(a == b"-" for a, _, _ in rows)
+    print(f"Patch | files {len(rows)} | +{added} -{removed} | binary {binary}")
+    return names
+
+
+class NoDTD(ET.TreeBuilder):
+    def doctype(self, *_):
+        raise ValueError("XML document types are unsupported")
+
+
+@dataclass
+class Results:
+    cases: dict = field(default_factory=dict)
+    failed: bool = False
+    incomplete: bool = False
+
+
+def junit(path):
+    try:
+        root = ET.fromstring(read_text(path), parser=ET.XMLParser(target=NoDTD()))
+    except (ET.ParseError, LookupError) as exc:
+        raise ValueError("invalid JUnit XML") from exc
+
+    result = Results()
+    # Read postorder so nested totals can be checked without counting suites twice.
+    counts = {}
+    for node in reversed(list(root.iter())):
+        tag = node.tag.rsplit("}", 1)[-1]
+        node.tag = tag
+        if tag == "testcase":
+            attrs = node.attrib
+            name = attrs.get("name")
+            key = (attrs.get("classname", ""), name)
+            outcomes = [child.tag for child in node]
+            failure = "failure" in outcomes
+            error = "error" in outcomes
+            skip = "skipped" in outcomes
+            result.failed |= failure or error
+            if (
+                not token(name)
+                or key in result.cases
+                or attrs.get("status", "run") not in {"run", "passed"}
+                or attrs.get("result", "completed") != "completed"
+                or any(
+                    kind
+                    not in {
+                        "failure",
+                        "error",
+                        "skipped",
+                        "system-out",
+                        "system-err",
+                        "properties",
+                    }
+                    for kind in outcomes
+                )
+            ):
+                result.incomplete = True
+            result.cases[key] = (
+                "failed" if failure or error else "skipped" if skip else "passed"
+            )
+            counts[node] = (1, int(failure), int(error), int(skip))
+        elif tag in {"testsuite", "testsuites"}:
+            values = [0, 0, 0, 0]
+            for child in node:
+                if child in counts:
+                    for i, count in enumerate(counts[child]):
+                        values[i] += count
+                elif child.tag not in {"properties", "system-out", "system-err"}:
+                    result.incomplete = True
+            for key, actual in zip(("tests", "failures", "errors", "skipped"), values):
+                declared = node.get(key, "")
+                if (
+                    key in {"failures", "errors"}
+                    and declared.isdecimal()
+                    and declared.strip("0")
+                ):
+                    result.failed = True
+                if node.get(key, str(actual)) != str(actual):
+                    result.incomplete = True
+            if node.get("disabled", "0") != "0":
+                result.incomplete = True
+            counts[node] = values
+    if root.tag not in {"testsuite", "testsuites"}:
+        raise ValueError("need a JUnit suite")
+    if not result.cases or len(result.cases) != counts[root][0]:
+        result.incomplete = True
+    return result
+
+
+def check_change(patch, report, baseline, protected):
+    holds, gaps = [], []
+
+    def read(label, reader, path):
+        try:
+            return reader(path)
+        except (OSError, ValueError, subprocess.TimeoutExpired, OverflowError):
+            gaps.append(f"cannot read {label}")
+            return None
+
+    paths = read("Git patch", patch_stats, patch)
+    for name in protected:
+        if not token(name) or any(part in {"", ".", ".."} for part in name.split("/")):
+            gaps.append("use an exact repository-relative protected path")
+        elif paths and os.fsencode(name) in paths:
+            holds.append("protected file changed")
+            break
+    current = read("current JUnit report", junit, report)
+    prior = read("baseline JUnit report", junit, baseline) if baseline else None
+    if current:
+        outcomes = list(current.cases.values())
+        print(
+            f"JUnit | passed {outcomes.count('passed')} | failed {outcomes.count('failed')} | skipped {outcomes.count('skipped')}"
+        )
+        if current.failed:
+            holds.append("test failure or error")
+        if current.incomplete:
+            gaps.append("ambiguous test identities, outcomes or counts")
+        if "skipped" in outcomes:
+            gaps.append("skipped tests")
+    if prior and prior.incomplete:
+        gaps.append("ambiguous baseline")
+    if prior and current and not prior.incomplete and not current.incomplete:
+        required = {key for key, status in prior.cases.items() if status == "passed"}
+        lost = sum(current.cases.get(key) != "passed" for key in required)
+        print(
+            f"Baseline | previously passing {len(required)} | no longer passing {lost}"
+        )
+        if not required:
+            gaps.append("no passing baseline cases")
+        if lost:
+            holds.append("previously passing test absent or no longer passing")
+    elif not baseline:
+        print("Baseline | not supplied")
+    code = 1 if holds else 2 if gaps else 0
+    print(
+        ("PASS", "HOLD", "INCONCLUSIVE")[code],
+        "|",
+        ", ".join(holds + gaps) or "observed checks passed",
+    )
+    return code
