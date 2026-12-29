@@ -1,0 +1,24 @@
+{
+  "team": "Cedar",
+  "jobs": ["R7", "R8", "R9"],
+  "required": ["R7"],
+  "deadline": 10,
+  "used": 3,
+  "approved": true,
+  "baseline": {
+    "accepted": ["R7", "R8"],
+    "receipts": {"R7": 8},
+    "direct_cents": 1600,
+    "review_cents": 300,
+    "rework_cents": 100,
+    "incidents": 0
+  },
+  "ai": {
+    "accepted": ["R7", "R8"],
+    "receipts": {"R7": 10},
+    "direct_cents": 1300,
+    "review_cents": 400,
+    "rework_cents": 100,
+    "incidents": 0
+  }
+}

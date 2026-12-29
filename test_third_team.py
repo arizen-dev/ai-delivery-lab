@@ -52,6 +52,13 @@ class ThirdTeam(unittest.TestCase):
             self.assertNotIn("Traceback", result.stderr)
         return result.stdout
 
+    def test_original_cedar_path_matches_simulation(self):
+        root = Path(__file__).parent
+        self.assertEqual(
+            (root / "cedar.json").read_bytes(),
+            (root / "examples/simulations/cedar.json").read_bytes(),
+        )
+
     def test_cedar_guide(self):
         row = json.loads((Path(__file__).parent / "examples/simulations/cedar.json").read_text())
         economics, verdict, _ = compare(row)
