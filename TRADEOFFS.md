@@ -1,6 +1,10 @@
 # When an ordinary CI check is enough
 
+## When NOT to use this
+
 Use your test runner's result for a single known suite if CI already enforces required tests, skips and protected paths on the exact build. A diff plus two reports helps when a selection change leaves CI green. Keep approval, security scanning and deployment receipts in the [release check](README.md#use-your-own-records).
+
+If CI already retains every attempt and checks the same budgets, use its native view. The [local review](LEARN.md#level-4-review-an-automated-change) is useful when a reviewer sees only the latest green run. It relies on an independent attempt count. One run cannot establish a typical duration. Recheck a timing regression on comparable workers before changing the limit.
 
 ## Where this check stops
 
@@ -25,7 +29,7 @@ python3 -B benchmarks/measure.py check "$OUT/change.diff" "$OUT/cases.xml"
 
 | One Linux run, Python 3.12.13 | Named cases retained | Seconds | Python peak RSS (KiB) |
 | --- | ---: | ---: | ---: |
-| Plain | 10,000 / 10,000 | 0.0770 | 26,308 |
-| Checked | 10,000 / 10,000 | 0.1197 | 28,380 |
+| Plain | 10,000 / 10,000 | 0.0717 | 27,944 |
+| Checked | 10,000 / 10,000 | 0.1419 | 30,448 |
 
-The patch touched three source files. Both commands exited 0 with no errors. Timing includes patch and report reads, Git and comparison. It excludes process startup and generating the report. RSS covers the Python process, excluding the Git child. One report and repeated timestamp checks measure processing cost on this host. They say little about the distribution of changes, real CI duration or defect detection. [Try the missing-test control](ARCHITECTURE.md#try-a-smaller-green-run).
+The patch touched four source files. Both commands exited 0 with no errors. Timing includes patch and report reads, Git and comparison. It excludes process startup and generating the report. RSS covers the Python process, excluding the Git child. One report and repeated timestamp checks measure processing cost on this host. They say little about the distribution of changes, real CI duration or defect detection. [Try the missing-test control](ARCHITECTURE.md#try-a-smaller-green-run).

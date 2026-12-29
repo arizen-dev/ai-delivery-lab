@@ -73,3 +73,11 @@ ai-delivery check-change "$OUT/change.diff" "$OUT/current.xml" --baseline "$OUT/
 Both jobs finish green. One named case disappears. The comparison holds the second run. Restore the original selection, regenerate the current XML and rerun the comparison. With all named tests passing, the hold clears.
 
 </details>
+
+## Review every attempt
+
+Use the [local Markdown review](LEARN.md#level-4-review-an-automated-change) for retries of one selection on one build. Supply the latest XML and binding as for `check-change`. Repeat `--earlier XML BINDING` in chronological order for all preceding attempts. Set `--attempts` from the CI run inventory, independently of the files you downloaded. Keep unrelated test selections separate.
+
+The checker applies the same patch, build, required suite and optional protected paths to every attempt. Set `--max-retries` to the permitted number of additional attempts (default zero). `--max-slowdown-ms` is a nonnegative integer allowance **per required case**. It compares each recorded JUnit `time` in seconds with that case’s baseline. Durations accept up to 12 integer digits and nine decimal places. Equality is within budget. A single measured overrun, known failure or protected change holds the review even when other evidence is missing.
+
+A missing duration, copied XML or inconsistent inventory leaves the review inconclusive unless a hold takes precedence. Distinct XML bytes cannot establish independent execution. Keep the runner status, inventory and binding with the CI owner. The comment shows counts and reasons without including source, test names or captured output. Review it locally alongside the original evidence.
