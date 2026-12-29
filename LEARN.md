@@ -4,6 +4,8 @@ An edit to the timestamp parser changes how review time is calculated. Test the 
 
 Use Linux, Git and a Python 3.12 environment with pytest installed. The reference run used pytest 9.2.0. Start at the repository root and keep the same shell open. Run each command separately with automatic exit on error disabled. A deliberate hold exits 1. Incomplete evidence exits 2. A pass exits 0 for the supplied check.
 
+Already using the CLI? [Compare the new reporting options with the v0.5 workflow](CHANGELOG.md#migration-from-v05).
+
 ## Level 1 Basic
 
 **Five minutes.** The rule under review counts elapsed time between timestamps, including offsets. A change to `src/ai_delivery/inputs.py` needs the code owner's review and all previously passing tests. Eight selected tests are green. What would you check before approving?
