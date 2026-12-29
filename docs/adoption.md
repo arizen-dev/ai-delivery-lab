@@ -6,6 +6,8 @@ A director deciding where to expand an AI pilot needs to know which teams kept t
 
 In the Dispatch example, the two teams together spent $52 less and got four more jobs accepted. Before recommending another trial for both, ask for [Priority’s acceptance count before and after the change](#read-the-decision-at-the-right-level).
 
+To test your own pilot record, [check a third team](#check-a-third-team) against a deadline that the cost figures cannot establish.
+
 ## Set the decision rights
 
 For a single team, begin with a versioned checklist, an independent reviewer and an owner who can restore the prior process. A shared control becomes useful when several teams repeat the same check, a shared dependency fails across teams or an exception can expose another unit. The [NIST Secure Software Development Framework 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) provides a reference for assigning development responsibilities and protecting software. The allocation below is an example.
@@ -99,4 +101,63 @@ After an exact rerun, suppose the totals stand. One qualified reviewer covers bo
 - If the files arrive at 08:00, reserve 08:00–08:30 and keep existing work unchanged. A limited trial is feasible.
 - If a second qualified reviewer instead becomes available from 09:30 until 10:00, two reviews fit exactly. A one-minute delay leaves only one complete slot. Reprice the trial if the extra coverage costs money.
 
-This is a planning check alongside the script. Its economics rule has no roster, job text or deadline. A sponsor needs evidence for all three before acting.
+The cost check takes the figures you give it. It cannot tell whether the work stayed the same or whether a qualified reviewer was free. Check both before using the result.
+
+**What if the extra half hour costs money?** A packing team checks 20 shipping labels. Its supervisor counts a label only if the address and parcel number match the approved order. Both methods pass all 20 checks on the same jobs after a full week of follow-up. Both have approval and no incidents. The old process cost $200. The new one cost $180 plus a separate fee for the reviewer who covered the deadline. Finance confirms a $20 fee. Would you fund another trial? What would change at $15 or $25?
+
+<details>
+<summary>Check the decision after paying for cover</summary>
+
+At $20 both methods cost $10 per accepted label. With no improvement on either measure, the decision is `REVIEW`. At $15 the new cost is $9.75 per label, enough for another limited trial. At $25 it rises to $10.25. Stop expansion. If Finance cannot verify the fee, leave the cost open and wait for the bill.
+
+</details>
+
+[Check a third team](#check-a-third-team). Before you run the example, write down who decides whether a job counts and what record would let you check it.
+
+## Check a third team
+
+Cedar handles three requests, R7, R8 and R9. The team lead checks each resolution against the original request. The service owner also requires a staff member to take over R7 **within ten minutes**, measured from arrival. A queue acknowledgment cannot prove that a person took the job.
+
+The [Cedar record](../cedar.json) shows two acceptances in each run, including R7. The manual team spent $20 and recorded takeover at minute 8. The assisted team spent $18 and recorded minute 10. **Would you continue?** Keep the costs and acceptance lists fixed. Predict the result if the assisted receipt says minute 11, then if it is missing.
+
+Run [the comparison](../third_team.py) with Python 3.12 from the source root. The temporary copies below change just the assisted receipt.
+
+```sh
+python3 -ESB third_team.py cedar.json
+work=$(mktemp -d)
+python3 -ESB - "$work" <<'PY'
+import json, sys
+from pathlib import Path
+case = json.loads(Path("cedar.json").read_text())
+for name, minute in [("late", 11), ("unknown", None)]:
+    case["ai"]["receipts"]["R7"] = minute
+    (Path(sys.argv[1]) / (name + ".json")).write_text(json.dumps(case))
+PY
+python3 -ESB third_team.py "$work/late.json"
+python3 -ESB third_team.py "$work/unknown.json"
+```
+
+<details>
+<summary>Check the takeover before interpreting the saving</summary>
+
+Divide **all** costs by accepted jobs, including any manual fallback. The rate falls from 1,000 to 900 cents per acceptance. [The economic comparison](../rollout.py) says `CONTINUE` in all three runs. Read the **last line** for the team decision.
+
+| Assisted R7 takeover | Team decision | What happens next |
+|---|---|---|
+| Minute 10 | CONTINUE | The deadline includes minute 10. The director can consider another limited trial. |
+| Minute 11 | STOP | Keep the prior process. Investigate the missed handoff with the service owner. |
+| No receipt | REVIEW | Ask the receiving team for the record. A missing observation cannot establish lateness. |
+
+Now change only `deadline` to 9 in a copy of the original. The manual team still meets the rule and the assisted team misses it. A discount cannot repair that failure.
+
+</details>
+
+### Bring another team
+
+1. Copy `cedar.json` into a fresh file. **Before running either workflow**, freeze the team, distinct job IDs in `jobs`, the nonempty list of IDs needing staff takeover in `required` and the inclusive `deadline` in whole minutes. Keep IDs as strings. `"01"` and `"1"` identify different jobs.
+2. Use the same tasks and follow-up period. Set `used` to the number of eligible jobs that used assistance and `approved` to `true`, `false` or `null` for pending approval. Enter the independently accepted IDs for each run. Each run needs its own `receipts` object. Enter elapsed minutes for required jobs only. Omit an unobserved entry or give it `null`.
+3. Supply the incident count and separate direct, review and rework totals in integer cents. Use `null` for an unknown bill. Run `python3 -ESB third_team.py YOUR_FILE.json`. A completed comparison exits 0 even when it says `STOP`. Invalid input exits 2.
+
+A required job absent from the assisted acceptance list stops the trial, even with a receipt. A gap in the baseline requires review. A known stop takes precedence over missing evidence. The script trusts the supplied records. It cannot verify who signed them, whether the job text changed, or whether [staffing was feasible](#can-the-reviewer-finish). For a single handoff, the owner can check the same two timestamps by hand. Reuse the script when comparing several jobs or changing the rule.
+
+[Return to the factory decision](factory.md#decide-whether-to-expand) · [Record the recommendation](../FIELD_GUIDE.md#team-decision-record)

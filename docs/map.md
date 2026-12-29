@@ -23,6 +23,7 @@ Consider a shop that limits imports to 100 rows. A coding assistant might help a
 
 | Question | Evidence to inspect |
 | --- | --- |
+| Can the next team continue if costs fall but a required handoff is late? | [Try a third team and change its deadline](adoption.md#check-a-third-team). |
 | Can I delegate this change? | [Coding agent brief and independent acceptance](development.md#compare-a-coding-agent-with-the-direct-fix). Change the [prompt, model or tool](development.md#which-change-earned-another-trial) one at a time. |
 | The feature routed correctly. Did anyone take over? | [Check a matching staff receipt against the deadline](runtime.md#did-staff-take-over-in-time). |
 | Is the feature flag enough for rollback? | [Test the old reader on the saved queue](release.md#can-the-old-build-read-the-queue). |

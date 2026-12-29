@@ -75,4 +75,4 @@ For the next decision, keep quality, waiting time, user impact and cost visible 
 
 This chapter describes an organizational design. The local exercises simulate selected decisions. They cannot establish productivity gains, enterprise adoption or the performance of any provider.
 
-[Make the rollout decision](../FIELD_GUIDE.md) · [Check the economics](adoption.md) · [Return to the engineering map](map.md)
+[Make the rollout decision](../FIELD_GUIDE.md) · [Check a third team](adoption.md#check-a-third-team) · [Return to the engineering map](map.md)

@@ -229,6 +229,8 @@ PY
 
 With the bill missing, expect `REVIEW None`. With $10 of rework, expect `CONTINUE 900`. The cost per acceptance fell from $160 / 16 to $153 / 17. The team can consider another trial.
 
+For a decision that also depends on individual jobs, [compare a third team with its staff takeover deadline](docs/adoption.md#check-a-third-team).
+
 ## Try a changed condition
 
 Coral accepted 92 changes and spent $580 on direct work and $68 on rework. Finance first loses the review bill, then recovers it. Only the review charge varies.

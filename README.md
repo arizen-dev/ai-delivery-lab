@@ -1,10 +1,14 @@
 # AI Delivery Lab
 
-AI Delivery Lab shows teams how to build a delivery process and review code written with a coding assistant. Reviewers test a patch against the approved requirement. Team leads then make three separate decisions about release, recovery and expansion.
+A practical guide to building a team delivery process and reviewing AI-assisted changes.
+
+Test a patch against the approved requirement. Then decide which teams can release it, how to recover from a failed rollout and whether to expand the pilot.
 
 [Design an AI software factory](docs/factory.md) for a first team and plan wider adoption, or follow the [engineering map](docs/map.md) from development to operations. A service that calls a model also needs evidence of what happened to its users. The offline Python exercises use fictional records. They simulate releases and replay service actions without deploying software or measuring developer productivity.
 
 To follow a release, [check the approval and scan for a build](FIELD_GUIDE.md#2-the-release-owner-checks-what-can-run-now), then [compare costs and accepted changes by team](FIELD_GUIDE.md#3-the-director-checks-what-earned-another-trial). If you prefer to make the decisions yourself, begin with the [two-team rollout](#run-a-two-team-rollout) before opening those tables.
+
+Have a pilot of your own? [Adapt the third-team example](docs/adoption.md#check-a-third-team) to check costs and a required staff handoff separately.
 
 ## Run a two-team rollout
 
