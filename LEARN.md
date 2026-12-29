@@ -51,6 +51,8 @@ python3 -B -m ai_delivery.cli check-change "$d/change.patch" "$d/full.xml" \
 
 The retry passes its one required test. The larger suite fails one of 16 on the same archive. Replacing the timezone label shifts a measured interval from four hours to five. Converting the instant preserves the interval. Keep the change on hold. The digests check consistency. Someone controlling both the files and the CI record could replace both.
 
+A green pytest run can include a skip. If that test passed in the required baseline, the lost pass means `HOLD`. A skip outside that set leaves the check `INCONCLUSIVE` unless another finding already requires a hold.
+
 For your own change, [collect the diff and independent test baseline](ARCHITECTURE.md) and [check the build](ARCHITECTURE.md#check-the-exact-build). The selected suite here consists of `test_change.py`. The larger suite adds `test_inputs.py`. Other tests in this repository are outside that comparison.
 
 </details>
