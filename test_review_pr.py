@@ -90,6 +90,7 @@ class ReviewTest(unittest.TestCase):
         self.assertNotIn("nonpublic-input", run.stdout)
         self.assertNotIn(str(self.root), run.stdout)
         self.assertIn("## Pull request evidence", run.stdout)
+        self.assertIn("distinct attempt in the protected CI history", run.stdout)
         self.assertIn("no merge or deployment authority", run.stdout)
         return run.stdout
 

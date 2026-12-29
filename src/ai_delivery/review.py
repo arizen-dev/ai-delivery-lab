@@ -48,6 +48,11 @@ def review_pr(args):
         f"Retry limit {args.max_retries}. Allowed increase per required test {args.max_slowdown_ms} ms."
     )
     print()
+    print(
+        "Match each report to a distinct attempt in the protected CI history. "
+        "A new export of one run can have a different digest."
+    )
+    print()
     for issue in issues:
         print(issue)
         print()
