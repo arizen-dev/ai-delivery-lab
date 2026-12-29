@@ -7,13 +7,22 @@ import sys
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
+from pytest import fixture
 
-def test_review(tmp_path):
+
+@fixture(scope="module")
+def reports(tmp_path_factory):
+    tmp_path = tmp_path_factory.mktemp("checkout")
     # An output directory inside a checkout inherits pytest's root discovery.
     (tmp_path / "pyproject.toml").write_text('[project]\nname = "checkout"\n')
     out = tmp_path / "private run"
     cmd = [sys.executable, "-B", str(Path(__file__).with_name("review.py")), str(out)]
     subprocess.run(cmd, check=True, timeout=120)
+    return out
+
+
+def test_review(reports):
+    out = reports
     assert out.stat().st_mode & 0o777 == 0o700
     summary = json.loads((out / "summary.json").read_text())
     assert summary["hidden_failures"] == summary["escapes"] == 1
@@ -54,5 +63,68 @@ def test_review(tmp_path):
     assert (out / "restored.log").read_text().splitlines()[-1].startswith("PASS |")
     assert summary["tests_saved"] == len(names["full"] - names["selected"])
     prior = digest("summary.json")
+    cmd = [sys.executable, "-B", str(Path(__file__).with_name("review.py")), str(out)]
     assert subprocess.run(cmd, check=False, timeout=10).returncode == 2
     assert digest("summary.json") == prior
+
+
+def test_actions_summary(reports):
+    # Three views of the producer's actual reports, including its import failure.
+    def review(last, *, earlier=()):
+        restored = last == "restored"
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-ESB",
+                "-m",
+                "ai_delivery.cli",
+                "review-pr",
+                reports / ("rollback.patch" if restored else "change.patch"),
+                reports / f"{last}.xml",
+                "--format",
+                "github",
+                "--binding",
+                reports / f"{last}.json",
+                "--baseline",
+                reports / ("baseline.xml" if restored else "retry-baseline.xml"),
+                "--artifact",
+                reports / ("baseline.zip" if restored else "build.zip"),
+                "--attempts",
+                "1" if restored else "2",
+                "--max-retries",
+                "1",
+                "--max-slowdown-ms",
+                "1000",
+                *earlier,
+            ],
+            cwd=Path(__file__).resolve().parents[1] / "src",
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        assert not result.stderr, result.stderr
+        assert "| Report | Result | Reason |" in result.stdout
+        assert str(reports) not in result.stdout
+        assert "test_git_merge_trailers" not in result.stdout
+        assert "No module named" not in result.stdout
+        assert "no merge or deployment authority" in result.stdout
+        return result
+
+    both = review(
+        "retry", earlier=("--earlier", reports / "first.xml", reports / "first.json")
+    )
+    assert both.returncode == 1
+    assert both.stdout.startswith("## Pull request evidence · HOLD")
+    assert "| 1 | HOLD | test failure or error" in both.stdout
+    assert "| 2 | PASS |" in both.stdout
+
+    missing = review("retry")
+    assert missing.returncode == 2
+    assert missing.stdout.startswith("## Pull request evidence · INCONCLUSIVE")
+    assert "1 of 2 declared reports" in missing.stdout
+
+    restored = review("restored")
+    assert restored.returncode == 0
+    assert restored.stdout.startswith("## Pull request evidence · PASS")
+    assert "| 1 | PASS |" in restored.stdout

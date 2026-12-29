@@ -103,3 +103,22 @@ Keep the full two-file run here. Selection saved eight test executions but misse
 </details>
 
 The [review command](ARCHITECTURE.md#review-every-attempt) produces a local draft. It never posts a comment, approves a build or runs the proposed patch. A release owner still needs [current authority and a recovery plan](docs/release.md).
+
+### Summarize the attempts in GitHub Actions
+
+A reviewer sees a green retry. Which report explains why the change still needs attention? Keep the two original job records. Use the same evidence from Level 4 and preview the table in a new local file.
+
+```sh
+python3 -B -m ai_delivery.cli review-pr "$d/change.patch" "$d/retry.xml" \
+  --format github --earlier "$d/first.xml" "$d/first.json" \
+  --attempts 2 --max-retries 1 --max-slowdown-ms 1000 \
+  --baseline "$d/retry-baseline.xml" --binding "$d/retry.json" \
+  --artifact "$d/build.zip" > "$work/step.md"
+result=$?
+cat "$work/step.md"
+printf 'Review exit %s\n' "$result"
+```
+
+The heading gives the decision for the whole change. The first row shows a failure, the second a pass. The exit code stays 1. Removing the earlier report leaves one supplied report for two declared attempts, so the review exits 2. Row numbers describe input order. Check job IDs and the expected count in the protected CI history.
+
+In a trusted workflow, append the command's stdout with `>> "$GITHUB_STEP_SUMMARY"` as the last command of the step. Keep its exit status. [GitHub displays that Markdown on the workflow run](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#adding-a-job-summary). Use the installed reviewer from a trusted revision and independent CI records. The review reads files offline and posts no pull request comment. Raw XML, logs and patches stay off the summary.

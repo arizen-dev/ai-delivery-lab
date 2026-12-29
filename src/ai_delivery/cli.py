@@ -67,6 +67,12 @@ def main():
     review = sub.add_parser(
         "review-pr", help="write a local Markdown review of all CI attempts to stdout"
     )
+    review.add_argument(
+        "--format",
+        choices=("markdown", "github"),
+        default="markdown",
+        help="default detailed Markdown or a GitHub Actions job summary on stdout",
+    )
     review.add_argument("patch", type=Path)
     review.add_argument("report", type=Path, help="last attempt, JUnit XML")
     review.add_argument(
