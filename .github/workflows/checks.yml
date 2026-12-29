@@ -18,3 +18,13 @@ jobs:
           python3.12 -ESB pilot.py
           python3.12 -ESB release_policy.py
           python3.12 -ESB -m unittest -v
+      - name: Install the CLI and check the recorded decisions
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/tool"
+          "$RUNNER_TEMP/tool/bin/python" -m pip install --no-deps .
+          cli="$RUNNER_TEMP/tool/bin/ai-delivery"
+          out="$RUNNER_TEMP/decision"
+          "$cli" audit-prs examples/prs.json --reviewer-ceiling 2 > "$out"
+          grep -F 'PASS | observed review load fits' "$out"
+          "$cli" check-release examples/policy.json examples/receipts.json --at 2026-03-10T10:00:00Z > "$out" || test "$?" -eq 1
+          grep -F 'orders | HOLD | skills mismatch' "$out"

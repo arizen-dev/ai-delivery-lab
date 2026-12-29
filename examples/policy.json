@@ -1,0 +1,25 @@
+{
+  "max_age_minutes": 60,
+  "teams": {
+    "returns": {
+      "build": "c7",
+      "skills": {
+        "lint": "v2",
+        "review": "v4"
+      },
+      "approvers": [
+        "owner-a"
+      ]
+    },
+    "orders": {
+      "build": "c7",
+      "skills": {
+        "lint": "v2",
+        "review": "v3"
+      },
+      "approvers": [
+        "owner-b"
+      ]
+    }
+  }
+}

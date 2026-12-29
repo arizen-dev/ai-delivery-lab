@@ -1,0 +1,25 @@
+[build-system]
+requires = ["uv_build==0.13.5"]
+build-backend = "uv_build"
+
+[project]
+name = "ai-delivery-lab"
+version = "0.1.0"
+description = "Audit merged pull requests and check team release evidence offline"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+authors = [{ name = "Igor Bobriakov" }]
+license = "MIT"
+license-files = ["LICENSE"]
+
+[project.scripts]
+ai-delivery = "ai_delivery.cli:main"
+
+[project.urls]
+Source = "https://github.com/arizen-dev/ai-delivery-lab"
+Issues = "https://github.com/arizen-dev/ai-delivery-lab/issues"
+
+[tool.uv.build-backend]
+module-name = "ai_delivery"
+source-include = ["*.md", "*.py", "examples/*.json", "examples/simulations/*.md", "examples/simulations/cedar.json", "docs/**"]

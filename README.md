@@ -2,37 +2,40 @@
 
 A practical guide to building a team delivery process and reviewing AI-assisted changes.
 
-Test a patch against the approved requirement. Then decide which teams can release it, how to recover from a failed rollout and whether to expand the pilot.
+**Can reviewers keep up? Can each team ship this build?** Audit a local pull request export and check release receipts against each team’s approved skill versions. Both commands run offline and leave your systems unchanged.
 
-[Design an AI software factory](docs/factory.md) for a first team and plan wider adoption, or follow the [engineering map](docs/map.md) from development to operations. A service that calls a model also needs evidence of what happened to its users. The offline Python exercises use fictional records. They simulate releases and replay service actions without deploying software or measuring developer productivity.
-
-To follow a release, [check the approval and scan for a build](FIELD_GUIDE.md#2-the-release-owner-checks-what-can-run-now), then [compare costs and accepted changes by team](FIELD_GUIDE.md#3-the-director-checks-what-earned-another-trial). If you prefer to make the decisions yourself, begin with the [two-team rollout](#run-a-two-team-rollout) before opening those tables.
-
-Have a pilot of your own? [Adapt the third-team example](docs/adoption.md#check-a-third-team) to check costs and a required staff handoff separately.
-
-## Run a two-team rollout
-
-Blue and Coral are considering the same update to their code review instructions. A release owner decides whether each team can install version 2 (v2). A director then decides whether to continue the trial.
-
-Read [cases 2 and 3](FIELD_GUIDE.md#make-the-calls) before running the commands. Which teams can install v2, and which should keep it? If Coral’s review bill goes missing, what stays installed and who can unblock the next trial?
-
-Use CPython 3.12 from the source root. No installation, model, credentials or network needed.
+From the checkout in a Python 3.12 virtual environment, install the CLI. Keep your exports outside the repository. Use aliases for team and reviewer IDs.
 
 ```sh
-python3 -ESB journey.py --summary
-python3 -ESB journey.py --summary --missing-review
+pip install -e .
+ai-delivery audit-prs examples/prs.json --reviewer-ceiling 2
+ai-delivery check-release examples/policy.json examples/receipts.json --at 2026-03-10T10:00:00Z
 ```
 
+**Make the call before reading the result.** A reviewer requests a change, approves the revision and reviews another PR. How many PRs did they handle? Two teams have the same build and a green scan. Can both deploy if one team has pinned an older review skill?
+
 <details>
-<summary>Check both rollout decisions</summary>
+<summary>Check the review and release decisions</summary>
 
-Look for `frozen ALLOW | current HOLD | renewed with scan ALLOW`. Each team needs a fresh approval and a security scan. Compared with 90 accepted changes out of 100, Blue drops to 88 and rolls back. Coral reaches 92 at lower cost per acceptance. Its director can authorize another limited trial.
+The reviewer handled two distinct PRs. That fits the ceiling exactly. The assisted PR took two hours and required rework. The baseline PR took four. One example per group cannot establish that the assistant saved time.
 
-The second run removes Coral’s review bill. Coral stays on v2, but expansion waits for Finance (`REVIEW`). [Try a bill of $272, then $272.01](FIELD_GUIDE.md#try-a-changed-condition). With 92 acceptances both times, can one cent reverse the decision?
+Returns can ship under the supplied rule. Orders requires review skill `v3` and its receipt shows `v4`. The combined check prints `HOLD` and exits 1. Change the build inputs for Orders and obtain fresh evidence for that exact bundle before trying again. A green check for Returns cannot clear Orders.
 
 </details>
 
-Each run starts with a fresh history in memory. When you [trace approval, rollout and recovery](FIELD_GUIDE.md#from-approval-to-recovery), keep the receipts from each run together.
+## Use your own records
+
+Replace the example paths with your files. [Export Git metadata or supply PR JSON](docs/inputs.md#review-load). [Check team policies and receipts](docs/inputs.md#release-evidence). Omit `--at` for the current UTC time. Exit `0` means the supplied checks pass, `1` means a known violation, and `2` means incomplete or invalid evidence. A hold takes priority over an unrelated missing observation in a valid input.
+
+## Five-minute architecture review
+
+For 50 developers sharing ten AI skills, publish immutable versions centrally and let each team pin the set it has approved. In the [five-team exercise](skills.py), roll one team back while peers stay on their selected version. Name who approves the change, where the receiver checks permission and what receipt would justify resuming after a timeout. Then decide whether review load and rework support expanding the pilot.
+
+[Design an AI software factory](docs/factory.md) for a first team, or follow the [engineering map](docs/map.md) from requirements to operations. A service that calls a model needs [runtime checks](docs/runtime.md) in addition to delivery controls.
+
+## Run a two-team rollout
+
+[Try the rollout and missing-bill simulations](examples/simulations/README.md) with no live systems. Then [change a mandatory takeover deadline](docs/adoption.md#check-a-third-team) and compare the operational decision with the cost result.
 
 ## Choose an exercise
 

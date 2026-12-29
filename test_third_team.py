@@ -53,7 +53,7 @@ class ThirdTeam(unittest.TestCase):
         return result.stdout
 
     def test_cedar_guide(self):
-        row = json.loads(Path(__file__).with_name("cedar.json").read_text())
+        row = json.loads((Path(__file__).parent / "examples/simulations/cedar.json").read_text())
         economics, verdict, _ = compare(row)
         self.assertEqual(verdict, "CONTINUE")
         self.assertEqual(economics["baseline"]["cents_per_accepted"], 1000)

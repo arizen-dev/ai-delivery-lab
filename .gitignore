@@ -6,3 +6,9 @@ build/
 .ruff_cache/
 .mypy_cache/
 *.egg-info/
+
+# Local input files from the quickstart
+/prs.json
+/merges.tsv
+/policy.json
+/receipts.json

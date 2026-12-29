@@ -1,0 +1,36 @@
+[
+  {
+    "team": "returns",
+    "build": "c7",
+    "skills": {
+      "lint": "v2",
+      "review": "v4"
+    },
+    "approval": {
+      "by": "owner-a",
+      "at": "2026-03-10T09:15:00Z",
+      "approved": true
+    },
+    "scan": {
+      "at": "2026-03-10T09:20:00Z",
+      "passed": true
+    }
+  },
+  {
+    "team": "orders",
+    "build": "c7",
+    "skills": {
+      "lint": "v2",
+      "review": "v4"
+    },
+    "approval": {
+      "by": "owner-b",
+      "at": "2026-03-10T09:15:00Z",
+      "approved": true
+    },
+    "scan": {
+      "at": "2026-03-10T09:20:00Z",
+      "passed": true
+    }
+  }
+]

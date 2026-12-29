@@ -118,17 +118,17 @@ At $20 both methods cost $10 per accepted label. With no improvement on either m
 
 Cedar handles three requests, R7, R8 and R9. The team lead checks each resolution against the original request. The service owner also requires a staff member to take over R7 **within ten minutes**, measured from arrival. A queue acknowledgment cannot prove that a person took the job.
 
-The [Cedar record](../cedar.json) shows two acceptances in each run, including R7. The manual team spent $20 and recorded takeover at minute 8. The assisted team spent $18 and recorded minute 10. **Would you continue?** Keep the costs and acceptance lists fixed. Predict the result if the assisted receipt says minute 11, then if it is missing.
+The [Cedar record](../examples/simulations/cedar.json) shows two acceptances in each run, including R7. The manual team spent $20 and recorded takeover at minute 8. The assisted team spent $18 and recorded minute 10. **Would you continue?** Keep the costs and acceptance lists fixed. Predict the result if the assisted receipt says minute 11, then if it is missing.
 
 Run [the comparison](../third_team.py) with Python 3.12 from the source root. The temporary copies below change just the assisted receipt.
 
 ```sh
-python3 -ESB third_team.py cedar.json
+python3 -ESB third_team.py examples/simulations/cedar.json
 work=$(mktemp -d)
 python3 -ESB - "$work" <<'PY'
 import json, sys
 from pathlib import Path
-case = json.loads(Path("cedar.json").read_text())
+case = json.loads(Path("examples/simulations/cedar.json").read_text())
 for name, minute in [("late", 11), ("unknown", None)]:
     case["ai"]["receipts"]["R7"] = minute
     (Path(sys.argv[1]) / (name + ".json")).write_text(json.dumps(case))
@@ -154,7 +154,7 @@ Now change only `deadline` to 9 in a copy of the original. The manual team still
 
 ### Bring another team
 
-1. Copy `cedar.json` into a fresh file. **Before running either workflow**, freeze the team, distinct job IDs in `jobs`, the nonempty list of IDs needing staff takeover in `required` and the inclusive `deadline` in whole minutes. Keep IDs as strings. `"01"` and `"1"` identify different jobs.
+1. Copy `examples/simulations/cedar.json` into a fresh file. **Before running either workflow**, freeze the team, distinct job IDs in `jobs`, the nonempty list of IDs needing staff takeover in `required` and the inclusive `deadline` in whole minutes. Keep IDs as strings. `"01"` and `"1"` identify different jobs.
 2. Use the same tasks and follow-up period. Set `used` to the number of eligible jobs that used assistance and `approved` to `true`, `false` or `null` for pending approval. Enter the independently accepted IDs for each run. Each run needs its own `receipts` object. Enter elapsed minutes for required jobs only. Omit an unobserved entry or give it `null`.
 3. Supply the incident count and separate direct, review and rework totals in integer cents. Use `null` for an unknown bill. Run `python3 -ESB third_team.py YOUR_FILE.json`. A completed comparison exits 0 even when it says `STOP`. Invalid input exits 2.
 
