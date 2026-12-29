@@ -81,8 +81,8 @@ def main():
     )
     review.add_argument(
         "--inject",
-        choices=("drop-first", "copy-latest"),
-        help="rehearse a missing or duplicated report in memory, retaining the declared count",
+        choices=("drop-first", "copy-latest", "corrupt-junit", "spoof-retry"),
+        help="rehearse a missing, duplicated, truncated or substituted report in memory",
     )
     review.add_argument("patch", type=Path)
     review.add_argument("report", type=Path, help="last attempt, JUnit XML")
@@ -128,10 +128,13 @@ def main():
     if (
         args.command == "review-pr"
         and args.inject
-        and (not args.earlier or len(args.earlier) + 1 != args.attempts)
+        and (
+            len(args.earlier) + 1 != args.attempts
+            or (args.inject != "corrupt-junit" and not args.earlier)
+        )
     ):
         parser.error(
-            "--inject requires all declared report pairs and at least two attempts"
+            "--inject requires all declared pairs. Only corrupt-junit accepts one attempt."
         )
     try:
         if args.command == "audit-prs":

@@ -50,7 +50,7 @@ class ChangeTest(unittest.TestCase):
         result = subprocess.run(
             [
                 sys.executable,
-                "-ESB",
+                "-IB" if sys.flags.isolated else "-ESB",
                 "-m",
                 "ai_delivery.cli",
                 "check-change",

@@ -18,12 +18,14 @@ LIMIT = "This local review grants no merge or deployment authority."
 
 def review_pr(args):
     runs = [*args.earlier, (args.report, args.binding)]
-    # Only change the list presented to the real checker. Leave policy, evidence
-    # bytes and the CI inventory intact so an omitted attempt stays visible.
+    # Rehearse on the reader's view. The inventory and records on disk stay intact.
     if args.inject == "drop-first":
         runs.pop(0)
     elif args.inject == "copy-latest":
         runs[0] = runs[-1]
+    elif args.inject == "spoof-retry":
+        # The first job's independent binding survives the XML substitution.
+        runs[0] = (runs[-1][0], runs[0][1])
 
     issues = []
     retry_count = max(args.attempts, len(runs)) - 1
@@ -36,7 +38,7 @@ def review_pr(args):
 
     seen = set()
     reports = []
-    for report, binding in runs:
+    for number, (report, binding) in enumerate(runs, 1):
         result = inspect_change(
             args.patch,
             report,
@@ -46,6 +48,7 @@ def review_pr(args):
             artifact=args.artifact,
             max_slowdown_ms=args.max_slowdown_ms,
             seen_reports=seen,
+            truncate_junit=args.inject == "corrupt-junit" and number == len(runs),
         )
         reports.append(result)
         hold |= result[0] == 1

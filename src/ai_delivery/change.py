@@ -171,6 +171,7 @@ def inspect_change(
     artifact=None,
     max_slowdown_ms=None,
     seen_reports=None,
+    truncate_junit=False,
 ):
     holds, gaps, details = [], [], []
 
@@ -183,6 +184,9 @@ def inspect_change(
                 return parser(path)
             # Hash the same UTF-8 bytes we parse, including the original line endings.
             text = read_text(path)
+            if truncate_junit and key == "junit":
+                # Drop the last XML character before both the digest and the parser.
+                text = text.rstrip()[:-1]
             if bound:
                 digests[key] = hashlib.sha256(text.encode()).hexdigest()
             return parser(text)

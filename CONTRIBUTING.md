@@ -4,6 +4,12 @@ Use a fictional example that changes a review decision. Explain the approved rul
 
 Run `python3 -ESB -m unittest -v` from the repository root on Linux with CPython 3.12. Run the affected example as documented in the [README](README.md). Check that no client, company or personal records appear in the diff. The exercises use only the standard library.
 
+## Check installed artifacts
+
+From the repository root with Git, Bash, tar, diff, Python 3.12 and uv 0.13.5 available, run `bash smoke.sh`. The script builds offline, compares the source archive with the checkout and installs the wheel and source distribution in separate environments. It removes the extracted package from the import path and checks each installed module against the packaged bytes. Both entry points exercise the public inputs. The archived unittest suite runs once in isolated mode against the wheel. The default scratch directory is temporary. To keep the installations, pass a fresh absolute directory as the sole argument.
+
+For the [Git and pytest trace](TRACE.md), use a separate development environment with pytest and run `python3 -B -m pytest -q benchmarks/test_review.py`. Both tests share one producer run. They check the Git paths, seven suites, bindings, rollback and whether a rehearsal altered any input.
+
 Use issues for ordinary reproducible problems. Follow [security guidance](SECURITY.md) for sensitive reports. Contributions use the [MIT license](LICENSE).
 
 ## Refresh the diagrams

@@ -16,7 +16,13 @@ def reports(tmp_path_factory):
     # An output directory inside a checkout inherits pytest's root discovery.
     (tmp_path / "pyproject.toml").write_text('[project]\nname = "checkout"\n')
     out = tmp_path / "private run"
-    cmd = [sys.executable, "-B", str(Path(__file__).with_name("review.py")), str(out)]
+    cmd = [
+        sys.executable,
+        "-B",
+        str(Path(__file__).with_name("review.py")),
+        str(out),
+        "--monorepo",
+    ]
     subprocess.run(cmd, check=True, timeout=120)
     return out
 
@@ -24,6 +30,13 @@ def reports(tmp_path_factory):
 def test_review(reports):
     out = reports
     assert out.stat().st_mode & 0o777 == 0o700
+    for patch in ("change.patch", "rollback.patch"):
+        stats = subprocess.check_output(
+            ["git", "apply", "--numstat", "-z"],
+            input=(out / patch).read_bytes(),
+            cwd=out,
+        )
+        assert stats == b"1\t1\tservices/review/src/ai_delivery/inputs.py\x00"
     summary = json.loads((out / "summary.json").read_text())
     assert summary["hidden_failures"] == summary["escapes"] == 1
 
@@ -63,14 +76,27 @@ def test_review(reports):
     assert (out / "restored.log").read_text().splitlines()[-1].startswith("PASS |")
     assert summary["tests_saved"] == len(names["full"] - names["selected"])
     prior = digest("summary.json")
-    cmd = [sys.executable, "-B", str(Path(__file__).with_name("review.py")), str(out)]
+    cmd = [
+        sys.executable,
+        "-B",
+        str(Path(__file__).with_name("review.py")),
+        str(out),
+        "--monorepo",
+    ]
     assert subprocess.run(cmd, check=False, timeout=10).returncode == 2
     assert digest("summary.json") == prior
 
 
 def test_actions_summary(reports):
     # Three views of the producer's actual reports, including its import failure.
-    def review(last, *, earlier=()):
+    def snapshot():
+        return {
+            p.name: hashlib.sha256(p.read_bytes()).digest() for p in reports.iterdir()
+        }
+
+    before = snapshot()
+
+    def review(last, *options):
         restored = last == "restored"
         result = subprocess.run(
             [
@@ -95,7 +121,7 @@ def test_actions_summary(reports):
                 "1",
                 "--max-slowdown-ms",
                 "1000",
-                *earlier,
+                *options,
             ],
             cwd=Path(__file__).resolve().parents[1] / "src",
             check=False,
@@ -111,9 +137,7 @@ def test_actions_summary(reports):
         assert "no merge or deployment authority" in result.stdout
         return result
 
-    both = review(
-        "retry", earlier=("--earlier", reports / "first.xml", reports / "first.json")
-    )
+    both = review("retry", "--earlier", reports / "first.xml", reports / "first.json")
     assert both.returncode == 1
     assert both.stdout.startswith("## Pull request evidence · HOLD")
     assert "| 1 | HOLD | test failure or error" in both.stdout
@@ -128,3 +152,34 @@ def test_actions_summary(reports):
     assert restored.returncode == 0
     assert restored.stdout.startswith("## Pull request evidence · PASS")
     assert "| 1 | PASS |" in restored.stdout
+
+    damaged = review("restored", "--inject", "corrupt-junit")
+    assert damaged.returncode == 1
+    assert "Rehearsal · corrupt-junit · HOLD" in damaged.stdout
+    assert "cannot read current JUnit report" in damaged.stdout
+    assert "junit digest mismatch" in damaged.stdout
+
+    swapped = review(
+        "retry",
+        "--earlier",
+        reports / "first.xml",
+        reports / "first.json",
+        "--inject",
+        "spoof-retry",
+    )
+    assert swapped.returncode == 1
+    assert "Rehearsal · spoof-retry · HOLD" in swapped.stdout
+    assert "junit digest mismatch" in swapped.stdout
+    assert "the same report cannot establish two attempts" in swapped.stdout
+
+    protected = review(
+        "restored", "--protect", "services/review/src/ai_delivery/inputs.py"
+    )
+    assert protected.returncode == 1
+    assert "protected file changed" in protected.stdout
+    sibling = review(
+        "restored", "--protect", "services/worker/src/ai_delivery/inputs.py"
+    )
+    assert sibling.returncode == 0
+    assert "observed checks passed" in sibling.stdout
+    assert snapshot() == before

@@ -11,5 +11,8 @@ Keep your existing inputs and commands for detailed Markdown. The review still e
 - Add `--format github` for a compact job summary. In a trusted GitHub Actions step, append stdout to `"$GITHUB_STEP_SUMMARY"` and preserve the command's exit status. The CLI makes no network requests.
 - Add `--html NEW_FILE` for a standalone local review. Use a fresh private destination. If writing fails, a known violation still exits 1. Otherwise a failed write exits 2. Check the command output before opening any existing file.
 - To [rehearse a missing report](LEARN.md#rehearse-a-missing-report), supply every report and binding for at least two attempts. `--inject drop-first` removes the first pair in memory. `--inject copy-latest` substitutes the last pair for the first. Both retain the declared count. Remove the flag to review the original evidence.
+- [Try the monorepo trace](TRACE.md) with `benchmarks/review.py --monorepo`. Pass full repository-relative paths to `--protect`. The default producer keeps the original layout.
+- Use `--inject corrupt-junit` for a truncated last report or `--inject spoof-retry` to replace only the first XML. A mismatch with a retained binding holds the review. Copying an entire pair instead leaves a duplicate and a gap.
+- Before promotion run the [installed checks](CONTRIBUTING.md#check-installed-artifacts) once. A source-only pass gives no evidence that the packaged tests can import the CLI.
 
 Keep the original CI records. The summary cannot establish that two different exports came from different jobs or that CI supplied every attempt.

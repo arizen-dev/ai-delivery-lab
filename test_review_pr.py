@@ -62,7 +62,7 @@ class ReviewTest(unittest.TestCase):
         run = subprocess.run(
             [
                 sys.executable,
-                "-ESB",
+                "-IB" if sys.flags.isolated else "-ESB",
                 "-m",
                 "ai_delivery.cli",
                 "review-pr",

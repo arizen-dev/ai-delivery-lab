@@ -102,3 +102,7 @@ protected attempt count + ordered report and binding pairs
 Use [the Actions example](LEARN.md#summarize-the-attempts-in-github-actions) for a compact job summary. The command writes Markdown to stdout. Only the caller chooses where to put it. Add `--html NEW_FILE` for the underlying counts and timings. Every view uses the same fixed reasons and report order.
 
 [Rehearse a missing report](LEARN.md#rehearse-a-missing-report) with all declared pairs present and at least two attempts. `--inject drop-first` omits the first pair. `--inject copy-latest` replaces the first pair with a copy of the last. Both keep the original attempt count and budgets. Compare with the ordinary review before making a decision. A fresh export of one job can still have different bytes. Only the CI owner can establish that two jobs ran.
+
+[Compare two partial substitutions](TRACE.md#compare-the-records). With at least two attempts, `--inject spoof-retry` puts the last XML under the first binding. With one or more attempts, `--inject corrupt-junit` removes the last non-whitespace character of the final XML before hashing and parsing. Neither changes the files on disk. A malformed report alone leaves a gap. A contradiction with the retained digest is a known violation, even when parsing fails.
+
+Use `--protect` with the full Git path, including any service directories. For example, protecting `services/review/src/ai_delivery/inputs.py` leaves the worker service’s copy out of scope. The checker cannot determine whether a caller supplied the organization’s complete protected list.

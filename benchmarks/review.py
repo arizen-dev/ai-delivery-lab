@@ -47,7 +47,7 @@ def results(path):
     return cases
 
 
-def run(out):
+def run(out, *, monorepo=False):
     out = out.resolve()
     out.mkdir(mode=0o700)
     with tempfile.TemporaryDirectory(dir=out) as folder:
@@ -72,14 +72,19 @@ def run(out):
 
         # Use a private index so this also works from an exported source tree.
         source = work / "source"
-        package = source / "src/ai_delivery"
+        service = source / "services/review" if monorepo else source
+        package = service / "src/ai_delivery"
         package.mkdir(parents=True)
         for path in (ROOT / "src/ai_delivery").glob("*.py"):
             shutil.copyfile(path, package / path.name)
         for test in FULL:
             shutil.copyfile(ROOT / test, source / test)
+        if monorepo:
+            # Git sees both services. The ZIP still contains just the reviewed one.
+            shutil.copytree(package, source / "services/worker/src/ai_delivery")
+        tracked = "services" if monorepo else "src"
         command(source, "git", "init", "-q")
-        command(source, "git", "add", "src")
+        command(source, "git", "add", tracked)
         patch = out / "change.patch"
         build = out / "baseline.zip"
         runs = {}
@@ -153,7 +158,7 @@ def run(out):
             with ZipFile(build, "w") as archive:
                 for path in sorted(package.glob("*.py")):
                     archive.writestr(
-                        ZipInfo(path.relative_to(source).as_posix()), path.read_bytes()
+                        ZipInfo(path.relative_to(service).as_posix()), path.read_bytes()
                     )
 
         pack()
@@ -195,7 +200,7 @@ def run(out):
             raise ValueError("expected only the offset-sensitive PR regression")
         # A reversal has a different patch and needs its own report on the
         # restored artifact. Leave every failing observation intact.
-        command(source, "git", "add", "src")
+        command(source, "git", "add", tracked)
         dep.write_bytes(original)
         patch = out / "rollback.patch"
         patch.write_bytes(
@@ -230,7 +235,13 @@ if __name__ == "__main__":
     parser.add_argument(
         "output", type=Path, help="new private directory with an existing parent"
     )
+    parser.add_argument(
+        "--monorepo",
+        action="store_true",
+        help="nest the reviewed package under services/review beside an unchanged worker",
+    )
+    args = parser.parse_args()
     try:
-        run(parser.parse_args().output)
+        run(args.output, monorepo=args.monorepo)
     except FileExistsError:
         parser.error("choose a new output directory")

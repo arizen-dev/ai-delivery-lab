@@ -155,3 +155,7 @@ The first two runs are rehearsals. Each changes the list in memory and leaves th
 </details>
 
 Use a new private filename for each report. HTML keeps the counts and reasons behind the verdict. It omits paths, test names and raw payloads. If writing fails, the CLI reports the error on stderr. A known hold still exits 1. Otherwise an output failure exits 2.
+
+### Check which evidence survived
+
+If a passing XML file appears twice, did the first job’s original binding survive? [Run the monorepo trace](TRACE.md) to compare a copy of the entire pair with a substituted report. Then truncate a known rollback result and compare two identically named paths in different services. The same saved inputs let you remove the faults without rebuilding.

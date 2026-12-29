@@ -18,7 +18,13 @@ class DeliveryInputs(unittest.TestCase):
 
     def cli(self, expected, *args):
         p = subprocess.run(
-            [sys.executable, "-ESB", "-m", "ai_delivery.cli", *args],
+            [
+                sys.executable,
+                "-IB" if sys.flags.isolated else "-ESB",
+                "-m",
+                "ai_delivery.cli",
+                *args,
+            ],
             cwd=SRC,
             text=True,
             capture_output=True,

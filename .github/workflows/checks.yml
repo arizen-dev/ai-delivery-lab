@@ -17,14 +17,9 @@ jobs:
           python3.12 -ESB journey.py --missing-review
           python3.12 -ESB pilot.py
           python3.12 -ESB release_policy.py
-          python3.12 -ESB -m unittest -v
-      - name: Install the CLI and check the recorded decisions
+      - name: Check both distributions and the installed test suite
         run: |
-          python3.12 -m venv "$RUNNER_TEMP/tool"
-          "$RUNNER_TEMP/tool/bin/python" -m pip install --no-deps .
-          cli="$RUNNER_TEMP/tool/bin/ai-delivery"
-          out="$RUNNER_TEMP/decision"
-          "$cli" audit-prs examples/prs.json --reviewer-ceiling 2 > "$out"
-          grep -F 'PASS | observed review load fits' "$out"
-          "$cli" check-release examples/policy.json examples/receipts.json --at 2026-03-10T10:00:00Z > "$out" || test "$?" -eq 1
-          grep -F 'orders | HOLD | skills mismatch' "$out"
+          python3.12 -m venv "$RUNNER_TEMP/build"
+          "$RUNNER_TEMP/build/bin/python" -m pip install --only-binary=:all: --no-deps uv==0.13.5
+          export PATH="$RUNNER_TEMP/build/bin:$PATH"
+          bash smoke.sh
