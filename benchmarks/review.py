@@ -105,6 +105,8 @@ def run(out):
                 "-q",
                 "-p",
                 "no:cacheprovider",
+                # Keep test IDs relative to the unpacked build even inside a checkout.
+                "--rootdir=.",
                 "--junitxml",
                 xml,
                 *tests,

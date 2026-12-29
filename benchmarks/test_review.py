@@ -9,6 +9,8 @@ from xml.etree import ElementTree as ET
 
 
 def test_review(tmp_path):
+    # An output directory inside a checkout inherits pytest's root discovery.
+    (tmp_path / "pyproject.toml").write_text('[project]\nname = "checkout"\n')
     out = tmp_path / "private run"
     cmd = [sys.executable, "-B", str(Path(__file__).with_name("review.py")), str(out)]
     subprocess.run(cmd, check=True, timeout=120)
