@@ -1,6 +1,7 @@
 """An offline, script-free view of the same observations as the CLI."""
 
 import os
+import tempfile
 from base64 import b64encode
 from hashlib import sha256
 from html import escape
@@ -44,7 +45,12 @@ def write_review(path, title, inventory, issues, reports, action, provenance, li
 <main><h2>Supplied reports</h2><p>Numbered in input order. Open each report to inspect its checks.</p>
 {"".join(cards)}</main>
 <footer><p>{escape(provenance)}</p><p>{escape(limit)}</p></footer></html>"""
-    with open(
-        path, "xb", opener=lambda name, flags: os.open(name, flags, 0o600)
-    ) as stream:
-        stream.write(page.encode("utf-8"))
+    # A short write can leave a PASS title without its evidence. Publish only
+    # after close succeeds, and let an existing destination win the race.
+    with tempfile.TemporaryDirectory(dir=path.parent, prefix=".report-") as work:
+        staged = os.path.join(work, "data")
+        with open(
+            staged, "xb", opener=lambda name, flags: os.open(name, flags, 0o600)
+        ) as stream:
+            stream.write(page.encode("utf-8"))
+        os.link(staged, path)

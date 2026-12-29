@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -57,10 +58,13 @@ class ReviewTest(unittest.TestCase):
         )
         return report, binding
 
-    def review(self, expected, *extras, attempts=1, ceiling=5, file_error=False):
+    def review(
+        self, expected, *extras, attempts=1, ceiling=5, file_error=False, prefix=()
+    ):
         report, binding = self.args
         run = subprocess.run(
             [
+                *prefix,
                 sys.executable,
                 "-IB" if sys.flags.isolated else "-ESB",
                 "-m",
@@ -139,6 +143,22 @@ class ReviewTest(unittest.TestCase):
             self.assertIn("Repeat without --inject", out)
         self.assertEqual(evidence, {p: p.read_bytes() for p in evidence})
         self.assertIn("| 1 | HOLD |", self.review(1, *prior, attempts=2))
+
+    @unittest.skipUnless(shutil.which("prlimit"), "requires prlimit")
+    def test_interrupted_save_leaves_no_pass_fragment(self):
+        page = self.root / "report.html"
+        before = set(self.root.iterdir())
+        output = self.review(
+            2,
+            "--html",
+            page,
+            prefix=("prlimit", "--fsize=512", "--"),
+            file_error=True,
+        )
+        self.assertIn("Pull request evidence · PASS", output)
+        self.assertEqual(before, set(self.root.iterdir()))
+        self.review(0, "--html", page)
+        self.assertTrue(page.read_bytes().rstrip().endswith(b"</html>"))
 
     def test_html_is_private_and_never_replaces_files(self):
         first = self.run_files("first", "1", "<failure>nonpublic-input</failure>")
