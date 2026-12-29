@@ -1,17 +1,19 @@
 """Read a Git patch and JUnit results without applying or executing either input."""
 
+import hashlib
 import os
+import re
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree as ET
 
-from .inputs import read_text, token
+from .inputs import read_json, read_text, token
 
 
-def patch_stats(path):
-    patch = read_text(path).encode()
+def patch_stats(text):
+    patch = text.encode()
     headers = [
         line[11:] for line in patch.split(b"\n") if line.startswith(b"diff --git ")
     ]
@@ -71,9 +73,9 @@ class Results:
     incomplete: bool = False
 
 
-def junit(path):
+def junit(text):
     try:
-        root = ET.fromstring(read_text(path), parser=ET.XMLParser(target=NoDTD()))
+        root = ET.fromstring(text, parser=ET.XMLParser(target=NoDTD()))
     except (ET.ParseError, LookupError) as exc:
         raise ValueError("invalid JUnit XML") from exc
 
@@ -143,25 +145,43 @@ def junit(path):
     return result
 
 
-def check_change(patch, report, baseline, protected):
+def artifact_digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def check_change(patch, report, baseline, protected, *, binding=None, artifact=None):
     holds, gaps = [], []
 
-    def read(label, reader, path):
+    bound = binding is not None or artifact is not None
+    digests = {}
+
+    def read(label, path, parser, *, key=None):
         try:
-            return reader(path)
+            if key is None:
+                return parser(path)
+            # Hash the same UTF-8 bytes we parse, including the original line endings.
+            text = read_text(path)
+            if bound:
+                digests[key] = hashlib.sha256(text.encode()).hexdigest()
+            return parser(text)
         except (OSError, ValueError, subprocess.TimeoutExpired, OverflowError):
             gaps.append(f"cannot read {label}")
             return None
 
-    paths = read("Git patch", patch_stats, patch)
+    paths = read("Git patch", patch, patch_stats, key="patch")
     for name in protected:
         if not token(name) or any(part in {"", ".", ".."} for part in name.split("/")):
             gaps.append("use an exact repository-relative protected path")
         elif paths and os.fsencode(name) in paths:
             holds.append("protected file changed")
             break
-    current = read("current JUnit report", junit, report)
-    prior = read("baseline JUnit report", junit, baseline) if baseline else None
+    current = read("current JUnit report", report, junit, key="junit")
+    prior = (
+        read("baseline JUnit report", baseline, lambda path: junit(read_text(path)))
+        if baseline
+        else None
+    )
     if current:
         outcomes = list(current.cases.values())
         print(
@@ -187,6 +207,35 @@ def check_change(patch, report, baseline, protected):
             holds.append("previously passing test absent or no longer passing")
     elif not baseline:
         print("Baseline | not supplied")
+    if bound:
+        if baseline is None:
+            gaps.append("supply an independent required suite with --baseline")
+        elif prior and current and read("suite identity", baseline, report.samefile):
+            gaps.append("current report cannot supply its own required suite")
+        elif prior and (prior.failed or "skipped" in prior.cases.values()):
+            gaps.append("required baseline must be fully passing")
+        if artifact is None:
+            gaps.append("supply the approved --artifact")
+        else:
+            digests["artifact"] = read("approved artifact", artifact, artifact_digest)
+        record = read("CI binding", binding, read_json) if binding else None
+        fields = ("patch", "junit", "artifact")
+        if not isinstance(record, dict):
+            gaps.append("supply a CI binding object")
+        else:
+            if record.keys() - {f"{key}_sha256" for key in fields}:
+                gaps.append("unexpected CI binding fields")
+            for key in fields:
+                digest = record.get(f"{key}_sha256")
+                if not isinstance(digest, str) or not re.fullmatch(
+                    "[0-9a-f]{64}", digest
+                ):
+                    gaps.append(f"missing or invalid {key} digest")
+                elif digests.get(key) and digest != digests[key]:
+                    holds.append(f"{key} digest mismatch")
+        print("Binding | checking CI patch, JUnit and approved artifact")
+    else:
+        print("Binding | build identity unchecked")
     code = 1 if holds else 2 if gaps else 0
     print(
         ("PASS", "HOLD", "INCONCLUSIVE")[code],

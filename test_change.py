@@ -1,5 +1,7 @@
 """Exercise the CLI on a patch emitted by Git, never on a hand-written path list."""
 
+import hashlib
+import json
 import os
 import subprocess
 import sys
@@ -68,6 +70,66 @@ class ChangeTest(unittest.TestCase):
         self.assertNotIn("private-input", result.stdout + result.stderr)
         self.assertFalse(result.stderr)
         return result.stdout
+
+    def binding(self):
+        self.build = self.root / "build.bin"
+        self.build.write_bytes(b"private-input\x00build A")
+        record = self.root / "ci.json"
+        files = {"patch": self.patch, "junit": self.report, "artifact": self.build}
+        record.write_text(
+            json.dumps(
+                {
+                    f"{key}_sha256": hashlib.sha256(path.read_bytes()).hexdigest()
+                    for key, path in files.items()
+                }
+            )
+        )
+        return ("--binding", record, "--artifact", self.build)
+
+    def test_exact_inputs(self):
+        args = (*self.binding(), "--baseline", self.prior)
+        self.check(0, *args)
+        self.build.write_bytes(b"build B")
+        self.assertIn("artifact digest mismatch", self.check(1, *args))
+        args = (*self.binding(), "--baseline", self.prior)
+        self.report.write_bytes(self.report.read_bytes() + b"\n")
+        self.assertIn("junit digest mismatch", self.check(1, *args))
+        args = (*self.binding(), "--baseline", self.prior)
+        self.patch.write_bytes(
+            self.patch.read_bytes().replace(b"new rule", b"new term")
+        )
+        self.assertIn("patch digest mismatch", self.check(1, *args))
+
+    def test_required_suite_independent_of_binding(self):
+        args = self.binding()
+        self.assertIn("required suite", self.check(2, *args))
+        self.assertIn(
+            "own required suite", self.check(2, *args, "--baseline", self.report)
+        )
+        self.build.unlink()
+        self.assertIn(
+            "approved artifact", self.check(2, *args, "--baseline", self.prior)
+        )
+        self.report.write_text(self.report.read_text().replace("boundary", "other"))
+        args = (*self.binding(), "--baseline", self.prior)
+        self.assertIn("no longer passing 1", self.check(1, *args))
+        self.build.unlink()
+        self.assertIn("no longer passing 1", self.check(1, *args))
+
+    def test_partial_binding(self):
+        args = self.binding()
+        self.check(2, *args[2:], "--baseline", self.prior)
+        record = args[1]
+        data = json.loads(record.read_text())
+        data["artifact_sha256"] = None
+        record.write_text(json.dumps(data))
+        self.assertIn(
+            "invalid artifact digest", self.check(2, *args, "--baseline", self.prior)
+        )
+        record.write_text('{"patch_sha256":null,"patch_sha256":null}')
+        self.assertIn(
+            "cannot read CI binding", self.check(2, *args, "--baseline", self.prior)
+        )
 
     def test_patch_and_same_cases(self):
         out = self.check(0, "--baseline", self.prior)

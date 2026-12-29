@@ -53,13 +53,30 @@ def main():
         metavar="PATH",
         help="hold if this exact repository-relative path changed (repeatable)",
     )
+    change.add_argument(
+        "--binding",
+        type=Path,
+        help="trusted CI JSON with patch, JUnit and build SHA-256 digests",
+    )
+    change.add_argument(
+        "--artifact",
+        type=Path,
+        help="approved build file to compare with CI (requires --binding and --baseline)",
+    )
     args = parser.parse_args()
     try:
         if args.command == "audit-prs":
             rows = git_rows if args.format == "git" else github_rows
             return audit(rows(args.export), args.reviewer_ceiling)
         if args.command == "check-change":
-            return check_change(args.patch, args.report, args.baseline, args.protect)
+            return check_change(
+                args.patch,
+                args.report,
+                args.baseline,
+                args.protect,
+                binding=args.binding,
+                artifact=args.artifact,
+            )
         at = instant(args.at) if args.at is not None else datetime.now(UTC)
         return check(read_json(args.policy), read_json(args.receipts), at)
     except (OSError, UnicodeError, OverflowError):
