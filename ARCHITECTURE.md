@@ -83,3 +83,22 @@ The checker applies the same patch, build, required suite and optional protected
 A missing duration, byte-identical XML or inconsistent attempt count leaves the review inconclusive unless a hold takes precedence. Keep the runner status, inventory and binding with the CI owner. The comment shows counts and reasons without including source, test names or captured output.
 
 **Why keep the original records?** Removing an optional suite timestamp from a green report changes its digest. Substituting that export for the first failed attempt gives `HOLD` against the original CI binding. Regenerating the binding from the replacement can produce a misleading `PASS`. Match each entry to its own job in the protected history. Pause if the CI owner cannot establish which attempts actually ran.
+
+### From CI records to a review
+
+```text
+protected attempt count + ordered report and binding pairs
+                         |
+             optional in-memory rehearsal
+                         |
+       check each against the same patch, build and suite
+                         |
+          retain violations and evidence gaps
+                         |
+         +---------------+-----------------+
+    detailed Markdown   Actions table     offline HTML
+```
+
+Use [the Actions example](LEARN.md#summarize-the-attempts-in-github-actions) for a compact job summary. The command writes Markdown to stdout. Only the caller chooses where to put it. Add `--html NEW_FILE` for the underlying counts and timings. Every view uses the same fixed reasons and report order.
+
+[Rehearse a missing report](LEARN.md#rehearse-a-missing-report) with all declared pairs present and at least two attempts. `--inject drop-first` omits the first pair. `--inject copy-latest` replaces the first pair with a copy of the last. Both keep the original attempt count and budgets. Compare with the ordinary review before making a decision. A fresh export of one job can still have different bytes. Only the CI owner can establish that two jobs ran.

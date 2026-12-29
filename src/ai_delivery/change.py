@@ -12,7 +12,7 @@ from xml.etree import ElementTree as ET
 from .inputs import read_json, read_text, token
 
 
-def patch_stats(text):
+def patch_stats(text, describe):
     patch = text.encode()
     headers = [
         line[11:] for line in patch.split(b"\n") if line.startswith(b"diff --git ")
@@ -57,7 +57,7 @@ def patch_stats(text):
     added = sum(int(a) for a, _, _ in rows if a != b"-")
     removed = sum(int(d) for _, d, _ in rows if d != b"-")
     binary = sum(a == b"-" for a, _, _ in rows)
-    print(f"Patch | files {len(rows)} | +{added} -{removed} | binary {binary}")
+    describe(f"Patch | files {len(rows)} | +{added} -{removed} | binary {binary}")
     return names
 
 
@@ -158,7 +158,10 @@ def artifact_digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def check_change(
+VERDICTS = ("PASS", "HOLD", "INCONCLUSIVE")
+
+
+def inspect_change(
     patch,
     report,
     baseline,
@@ -169,7 +172,7 @@ def check_change(
     max_slowdown_ms=None,
     seen_reports=None,
 ):
-    holds, gaps = [], []
+    holds, gaps, details = [], [], []
 
     bound = binding is not None or artifact is not None
     digests = {}
@@ -187,7 +190,9 @@ def check_change(
             gaps.append(f"cannot read {label}")
             return None
 
-    paths = read("Git patch", patch, patch_stats, key="patch")
+    paths = read(
+        "Git patch", patch, lambda text: patch_stats(text, details.append), key="patch"
+    )
     for name in protected:
         if not token(name) or any(part in {"", ".", ".."} for part in name.split("/")):
             gaps.append("use an exact repository-relative protected path")
@@ -206,7 +211,7 @@ def check_change(
     )
     if current:
         outcomes = list(current.cases.values())
-        print(
+        details.append(
             f"JUnit | passed {outcomes.count('passed')} | failed {outcomes.count('failed')} | skipped {outcomes.count('skipped')}"
         )
         if current.failed:
@@ -220,7 +225,7 @@ def check_change(
     if prior and current and not prior.incomplete and not current.incomplete:
         required = {key for key, status in prior.cases.items() if status == "passed"}
         lost = sum(current.cases.get(key) != "passed" for key in required)
-        print(
+        details.append(
             f"Baseline | previously passing {len(required)} | no longer passing {lost}"
         )
         if not required:
@@ -234,7 +239,7 @@ def check_change(
                 > max_slowdown_ms * 1_000_000
                 for key in timed
             )
-            print(
+            details.append(
                 f"Timing | comparable {len(timed)}/{len(required)} | increase above {max_slowdown_ms} ms on {over}"
             )
             if over:
@@ -242,7 +247,7 @@ def check_change(
             if timed != required:
                 gaps.append("missing or invalid required durations")
     elif not baseline:
-        print("Baseline | not supplied")
+        details.append("Baseline | not supplied")
     if bound:
         if baseline is None:
             gaps.append("supply an independent required suite with --baseline")
@@ -269,13 +274,16 @@ def check_change(
                     gaps.append(f"missing or invalid {key} digest")
                 elif digests.get(key) and digest != digests[key]:
                     holds.append(f"{key} digest mismatch")
-        print("Binding | checking CI patch, JUnit and approved artifact")
+        details.append("Binding | checking CI patch, JUnit and approved artifact")
     else:
-        print("Binding | build identity unchecked")
+        details.append("Binding | build identity unchecked")
     code = 1 if holds else 2 if gaps else 0
-    print(
-        ("PASS", "HOLD", "INCONCLUSIVE")[code],
-        "|",
-        ", ".join(holds + gaps) or "observed checks passed",
-    )
+    return code, ", ".join(holds + gaps) or "observed checks passed", details
+
+
+def check_change(*args, **kwargs):
+    code, reason, details = inspect_change(*args, **kwargs)
+    for line in details:
+        print(line)
+    print(VERDICTS[code], "|", reason)
     return code

@@ -73,6 +73,17 @@ def main():
         default="markdown",
         help="default detailed Markdown or a GitHub Actions job summary on stdout",
     )
+    review.add_argument(
+        "--html",
+        type=Path,
+        metavar="NEW_FILE",
+        help="also save a private, standalone review with per-report details",
+    )
+    review.add_argument(
+        "--inject",
+        choices=("drop-first", "copy-latest"),
+        help="rehearse a missing or duplicated report in memory, retaining the declared count",
+    )
     review.add_argument("patch", type=Path)
     review.add_argument("report", type=Path, help="last attempt, JUnit XML")
     review.add_argument(
@@ -114,6 +125,14 @@ def main():
         args.attempts < 1 or args.max_retries < 0 or args.max_slowdown_ms < 0
     ):
         parser.error("supply a positive attempt count and nonnegative budgets")
+    if (
+        args.command == "review-pr"
+        and args.inject
+        and (not args.earlier or len(args.earlier) + 1 != args.attempts)
+    ):
+        parser.error(
+            "--inject requires all declared report pairs and at least two attempts"
+        )
     try:
         if args.command == "audit-prs":
             rows = git_rows if args.format == "git" else github_rows

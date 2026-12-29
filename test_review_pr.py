@@ -57,7 +57,7 @@ class ReviewTest(unittest.TestCase):
         )
         return report, binding
 
-    def review(self, expected, *extras, attempts=1, ceiling=5):
+    def review(self, expected, *extras, attempts=1, ceiling=5, file_error=False):
         report, binding = self.args
         run = subprocess.run(
             [
@@ -86,10 +86,14 @@ class ReviewTest(unittest.TestCase):
             text=True,
         )
         self.assertEqual(expected, run.returncode, run.stdout + run.stderr)
-        self.assertFalse(run.stderr)
+        if file_error:
+            self.assertIn("Choose a new writable path", run.stderr)
+        else:
+            self.assertFalse(run.stderr)
         self.assertNotIn("nonpublic-input", run.stdout)
         self.assertNotIn(str(self.root), run.stdout)
-        self.assertIn("## Pull request evidence", run.stdout)
+        title = "Rehearsal" if "--inject" in extras else "Pull request evidence"
+        self.assertIn("## " + title, run.stdout)
         self.assertIn("distinct attempt in the protected CI history", run.stdout)
         self.assertIn("no merge or deployment authority", run.stdout)
         return run.stdout
@@ -118,3 +122,39 @@ class ReviewTest(unittest.TestCase):
     def test_policy_veto_wins_with_incomplete_inventory(self):
         self.assertIn("retry count", self.review(1, attempts=2))
         self.assertIn("protected file", self.review(1, "--protect", "file"))
+
+    def test_injection_retains_inventory_and_leaves_evidence_unchanged(self):
+        first = self.run_files("first", "1", "<failure>nonpublic-input</failure>")
+        prior = ("--earlier", *first, "--max-retries", "1", "--format", "github")
+        evidence = {
+            p: p.read_bytes() for p in (*first, *self.args, self.patch, self.artifact)
+        }
+        for fault, reason in (
+            ("drop-first", "1 of 2 declared reports"),
+            ("copy-latest", "same report cannot establish two attempts"),
+        ):
+            out = self.review(2, *prior, "--inject", fault, attempts=2)
+            self.assertIn(f"Rehearsal · {fault} · INCONCLUSIVE", out)
+            self.assertIn(reason, out)
+            self.assertIn("Repeat without --inject", out)
+        self.assertEqual(evidence, {p: p.read_bytes() for p in evidence})
+        self.assertIn("| 1 | HOLD |", self.review(1, *prior, attempts=2))
+
+    def test_html_is_private_and_never_replaces_files(self):
+        first = self.run_files("first", "1", "<failure>nonpublic-input</failure>")
+        prior = ("--earlier", *first, "--max-retries", "1")
+        page = self.root / "report.html"
+        self.review(1, *prior, "--html", page, attempts=2)
+        original = page.read_bytes()
+        self.assertEqual(0, page.stat().st_mode & 0o077)
+        text = original.decode()
+        self.assertIn("Report 1 · HOLD", text)
+        self.assertIn("Report 2 · PASS", text)
+        self.assertIn("previously passing 1", text)
+        self.assertIn("default-src 'none'", text)
+        self.assertNotIn("<script", text)
+        self.assertNotIn("nonpublic-input", text)
+        self.assertNotIn(str(self.root), text)
+        self.review(2, "--html", page, file_error=True)
+        self.review(1, *prior, "--html", page, attempts=2, file_error=True)
+        self.assertEqual(original, page.read_bytes())

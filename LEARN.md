@@ -122,3 +122,34 @@ printf 'Review exit %s\n' "$result"
 The heading gives the decision for the whole change. The first row shows a failure, the second a pass. The exit code stays 1. Removing the earlier report leaves one supplied report for two declared attempts, so the review exits 2. Row numbers describe input order. Check job IDs and the expected count in the protected CI history.
 
 In a trusted workflow, append the command's stdout with `>> "$GITHUB_STEP_SUMMARY"` as the last command of the step. Keep its exit status. [GitHub displays that Markdown on the workflow run](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#adding-a-job-summary). Use the installed reviewer from a trusted revision and independent CI records. The review reads files offline and posts no pull request comment. Raw XML, logs and patches stay off the summary.
+
+### Rehearse a missing report
+
+A job produced two reports, but the latest one is green. Would copying that report into the first slot clear the change? Start with both reports from Level 4. Keep the original inventory of two attempts.
+
+```sh
+review_attempts() {
+  python3 -B -m ai_delivery.cli review-pr "$d/change.patch" "$d/retry.xml" \
+    --earlier "$d/first.xml" "$d/first.json" --attempts 2 --max-retries 1 \
+    --max-slowdown-ms 1000 --baseline "$d/retry-baseline.xml" \
+    --binding "$d/retry.json" --artifact "$d/build.zip" "$@"
+}
+review_attempts --inject drop-first --html "$work/missing.html"
+review_attempts --inject copy-latest --html "$work/copied.html"
+review_attempts --html "$work/observed.html"
+```
+
+<details>
+<summary>Open the three offline reviews and compare report 1</summary>
+
+| Input to the checker | Evidence available | Exit |
+| --- | --- | ---: |
+| Drop the first pair | One of two declared reports | 2 |
+| Substitute the latest pair for the first | Two copies of the same XML | 2 |
+| Keep the original pairs | A failure followed by a pass | 1 |
+
+The first two runs are rehearsals. Each changes the list in memory and leaves the files intact. Neither recovers the missing evidence. The last run still finds the original failure. To review a repair, rerun the required suite on the repaired build with its own records.
+
+</details>
+
+Use a new private filename for each report. HTML keeps the counts and reasons behind the verdict. It omits paths, test names and raw payloads. If writing fails, the CLI reports the error on stderr. A known hold still exits 1. Otherwise an output failure exits 2.
