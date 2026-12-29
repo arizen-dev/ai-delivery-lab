@@ -69,6 +69,7 @@ class NoDTD(ET.TreeBuilder):
 @dataclass
 class Results:
     cases: dict = field(default_factory=dict)
+    elapsed_ns: dict = field(default_factory=dict)
     failed: bool = False
     incomplete: bool = False
 
@@ -89,6 +90,13 @@ def junit(text):
             attrs = node.attrib
             name = attrs.get("name")
             key = (attrs.get("classname", ""), name)
+            # JUnit durations are decimal seconds. Keep the boundary exact.
+            raw = attrs.get("time", "")
+            if re.fullmatch(r"[0-9]{1,12}(?:\.[0-9]{1,9})?", raw):
+                whole, _, part = raw.partition(".")
+                result.elapsed_ns[key] = int(whole) * 1_000_000_000 + int(
+                    part.ljust(9, "0")
+                )
             outcomes = [child.tag for child in node]
             failure = "failure" in outcomes
             error = "error" in outcomes
@@ -150,7 +158,17 @@ def artifact_digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def check_change(patch, report, baseline, protected, *, binding=None, artifact=None):
+def check_change(
+    patch,
+    report,
+    baseline,
+    protected,
+    *,
+    binding=None,
+    artifact=None,
+    max_slowdown_ms=None,
+    seen_reports=None,
+):
     holds, gaps = [], []
 
     bound = binding is not None or artifact is not None
@@ -177,6 +195,10 @@ def check_change(patch, report, baseline, protected, *, binding=None, artifact=N
             holds.append("protected file changed")
             break
     current = read("current JUnit report", report, junit, key="junit")
+    if seen_reports is not None and "junit" in digests:
+        if digests["junit"] in seen_reports:
+            gaps.append("the same report cannot establish two attempts")
+        seen_reports.add(digests["junit"])
     prior = (
         read("baseline JUnit report", baseline, lambda path: junit(read_text(path)))
         if baseline
@@ -205,6 +227,20 @@ def check_change(patch, report, baseline, protected, *, binding=None, artifact=N
             gaps.append("no passing baseline cases")
         if lost:
             holds.append("previously passing test absent or no longer passing")
+        if max_slowdown_ms is not None:
+            timed = required & prior.elapsed_ns.keys() & current.elapsed_ns.keys()
+            over = sum(
+                current.elapsed_ns[key] - prior.elapsed_ns[key]
+                > max_slowdown_ms * 1_000_000
+                for key in timed
+            )
+            print(
+                f"Timing | comparable {len(timed)}/{len(required)} | increase above {max_slowdown_ms} ms on {over}"
+            )
+            if over:
+                holds.append("per-test duration budget exceeded")
+            if timed != required:
+                gaps.append("missing or invalid required durations")
     elif not baseline:
         print("Baseline | not supplied")
     if bound:

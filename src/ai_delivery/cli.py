@@ -9,6 +9,7 @@ from .change import check_change
 from .inputs import instant, read_json
 from .prs import audit, git_rows, github_rows
 from .release import check
+from .review import review_pr
 
 
 def main():
@@ -63,11 +64,56 @@ def main():
         type=Path,
         help="approved build file to compare with CI (requires --binding and --baseline)",
     )
+    review = sub.add_parser(
+        "review-pr", help="write a local Markdown review of all CI attempts to stdout"
+    )
+    review.add_argument("patch", type=Path)
+    review.add_argument("report", type=Path, help="last attempt, JUnit XML")
+    review.add_argument(
+        "--binding", type=Path, required=True, help="last attempt, protected CI record"
+    )
+    review.add_argument(
+        "--baseline",
+        type=Path,
+        required=True,
+        help="independent required suite with timings",
+    )
+    review.add_argument(
+        "--artifact", type=Path, required=True, help="file approved for review"
+    )
+    review.add_argument("--protect", action="append", default=[], metavar="PATH")
+    review.add_argument(
+        "--earlier",
+        nargs=2,
+        type=Path,
+        action="append",
+        default=[],
+        metavar=("JUNIT", "BINDING"),
+        help="repeat once per earlier attempt in order",
+    )
+    review.add_argument(
+        "--attempts", type=int, required=True, help="total from a trusted CI inventory"
+    )
+    review.add_argument(
+        "--max-retries", type=int, default=0, help="limit on attempts after the first"
+    )
+    review.add_argument(
+        "--max-slowdown-ms",
+        type=int,
+        required=True,
+        help="maximum increase per required test",
+    )
     args = parser.parse_args()
+    if args.command == "review-pr" and (
+        args.attempts < 1 or args.max_retries < 0 or args.max_slowdown_ms < 0
+    ):
+        parser.error("supply a positive attempt count and nonnegative budgets")
     try:
         if args.command == "audit-prs":
             rows = git_rows if args.format == "git" else github_rows
             return audit(rows(args.export), args.reviewer_ceiling)
+        if args.command == "review-pr":
+            return review_pr(args)
         if args.command == "check-change":
             return check_change(
                 args.patch,

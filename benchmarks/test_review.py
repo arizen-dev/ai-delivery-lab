@@ -20,6 +20,7 @@ def test_review(tmp_path):
         return hashlib.sha256((out / name).read_bytes()).hexdigest()
 
     assert digest("baseline.zip") != digest("build.zip")
+    assert digest("rollback.patch") != digest("change.patch")
     names = {}
     for run, failed in [
         ("baseline", 0),
@@ -28,6 +29,7 @@ def test_review(tmp_path):
         ("retry", 0),
         ("selected", 0),
         ("full", 1),
+        ("restored", 0),
     ]:
         tree = ET.parse(out / f"{run}.xml")
         names[run] = {
@@ -36,13 +38,19 @@ def test_review(tmp_path):
         assert len(tree.findall(".//failure")) == failed
         if "baseline" not in run:
             assert json.loads((out / f"{run}.json").read_text()) == {
-                "patch_sha256": digest("change.patch"),
-                "artifact_sha256": digest("build.zip"),
+                "patch_sha256": digest(
+                    "rollback.patch" if run == "restored" else "change.patch"
+                ),
+                "artifact_sha256": digest(
+                    "baseline.zip" if run == "restored" else "build.zip"
+                ),
                 "junit_sha256": digest(f"{run}.xml"),
             }
     assert names["first"] == names["retry"] == names["retry-baseline"]
     assert names["selected"] < names["full"] == names["baseline"]
+    assert names["restored"] == names["baseline"]
+    assert (out / "restored.log").read_text().splitlines()[-1].startswith("PASS |")
     assert summary["tests_saved"] == len(names["full"] - names["selected"])
     prior = digest("summary.json")
-    assert subprocess.run(cmd, timeout=10).returncode == 2
+    assert subprocess.run(cmd, check=False, timeout=10).returncode == 2
     assert digest("summary.json") == prior

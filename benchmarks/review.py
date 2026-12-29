@@ -52,16 +52,18 @@ def run(out):
     out.mkdir(mode=0o700)
     with tempfile.TemporaryDirectory(dir=out) as folder:
         work = Path(folder)
-        env = dict(
-            PATH=os.defpath,
-            HOME=folder,
-            TMPDIR=folder,
-            PYTEST_DISABLE_PLUGIN_AUTOLOAD="1",
-            GIT_CONFIG_NOSYSTEM="1",
-        )
+        env = {
+            "PATH": os.defpath,
+            "HOME": folder,
+            "TMPDIR": folder,
+            "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+            "GIT_CONFIG_NOSYSTEM": "1",
+        }
 
         def command(cwd, *args, expected=0):
-            p = subprocess.run(args, cwd=cwd, env=env, capture_output=True, timeout=90)
+            p = subprocess.run(
+                args, check=False, cwd=cwd, env=env, capture_output=True, timeout=90
+            )
             if p.returncode != expected:
                 raise RuntimeError(
                     (p.stdout + p.stderr).decode(errors="replace")[-2000:]
@@ -114,16 +116,16 @@ def run(out):
                 missing and b"No module named 'ai_delivery'" not in xml.read_bytes()
             ):
                 raise ValueError(f"{name}: unexpected failure evidence")
-            runs[name] = dict(tests=len(cases), failures=failed)
+            runs[name] = {"tests": len(cases), "failures": failed}
             if baseline:
                 binding = out / f"{name}.json"
                 save(
                     binding,
-                    dict(
-                        patch_sha256=digest(patch),
-                        junit_sha256=digest(xml),
-                        artifact_sha256=digest(build),
-                    ),
+                    {
+                        "patch_sha256": digest(patch),
+                        "junit_sha256": digest(xml),
+                        "artifact_sha256": digest(build),
+                    },
                 )
                 log = command(
                     ROOT / "src",
@@ -159,10 +161,11 @@ def run(out):
         # elapsed hours for a PR whose two timestamps have different offsets.
         dep = package / "inputs.py"
         old = b"datetime.fromisoformat(value).astimezone(UTC)"
-        if dep.read_bytes().count(old) != 1:
+        original = dep.read_bytes()
+        if original.count(old) != 1:
             raise ValueError("timestamp parser changed; review the mutation")
         dep.write_bytes(
-            dep.read_bytes().replace(
+            original.replace(
                 old, old.replace(b"astimezone(UTC)", b"replace(tzinfo=UTC)")
             )
         )
@@ -188,13 +191,25 @@ def run(out):
             "test_inputs.DeliveryInputs::test_equal_ceiling_counts_pr_once_even_after_rework"
         ]:
             raise ValueError("expected only the offset-sensitive PR regression")
-        summary = dict(
-            runs=runs,
-            tests_saved=len(full) - len(selected),
-            escapes=len(escapes),
-            missed=escapes,
-            hidden_failures=len(runs["first"]["failures"]),
+        # A reversal has a different patch and needs its own report on the
+        # restored artifact. Leave every failing observation intact.
+        command(source, "git", "add", "src")
+        dep.write_bytes(original)
+        patch = out / "rollback.patch"
+        patch.write_bytes(
+            command(source, "git", "diff", "--no-ext-diff", "--no-textconv")
         )
+        build = out / "baseline.zip"
+        restored = suite("restored", FULL, baseline="baseline.xml")
+        if restored != before:
+            raise ValueError("the restored artifact did not recover the original suite")
+        summary = {
+            "runs": runs,
+            "tests_saved": len(full) - len(selected),
+            "escapes": len(escapes),
+            "missed": escapes,
+            "hidden_failures": len(runs["first"]["failures"]),
+        }
         save(out / "summary.json", summary)
         print(
             "Retry | first HOLD (package unavailable), retry PASS | same build and selection | hidden failures 1"
@@ -204,6 +219,7 @@ def run(out):
         )
         print("Selected | pytest green, required suite HOLD")
         print("Full | HOLD |", *escapes)
+        print(f"Restored | PASS | {len(restored)}/{len(before)} required tests")
         return summary
 
 
