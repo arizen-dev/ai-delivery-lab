@@ -1,6 +1,6 @@
 # Review a CI run in GitHub Actions
 
-A failed test passes on retry. Do both results still reach the reviewer? Run the [offline simulation](#try-it-offline) first. It uses real pytest reports and a local stand-in for the comment endpoint.
+A green retry can hide the first failure. Give the reviewer both results in the job summary. The [offline example](#try-it-offline) uses real pytest reports and saves the proposed comment locally.
 
 | Copy one workflow | What the reviewer gets | Write access |
 | --- | --- | --- |
@@ -8,13 +8,13 @@ A failed test passes on retry. Do both results still reach the reviewer? Run the
 | [sarif.yml](sarif.yml) | The same decision plus a seven-day SARIF artifact, including failures | Read-only token. Uses the runner artifact service |
 | [pr-comment.yml](pr-comment.yml) | A job summary and an optional Markdown comment | Only the optional comment job requests pull request write access |
 
-Use the cost gate when the job summary is enough. These SARIF findings concern a whole test run. The file has no source locations and the template archives it without requesting code scanning access.
+Choose the cost gate if the summary is enough. Use SARIF to keep a machine-readable record of the run. The file has no source locations and the template archives it without requesting code scanning access.
 
 ## Connect a trusted producer
 
-1. Place the selected YAML in `.github/workflows/` on the protected base branch. Keep [review.sh](review.sh) at `examples/workflows/review.sh` and the matching `src/ai_delivery/` package at the checkout root. The templates use Bash, Python 3.12, Git and jq on Ubuntu 24.04. No package install is needed.
+1. Put the chosen YAML in `.github/workflows/` on the protected base branch. Keep [review.sh](review.sh) at `examples/workflows/review.sh` and the matching `src/ai_delivery/` package at the root. The templates use Bash, Python 3.12, Git and jq on Ubuntu 24.04. They need no package install.
 2. Have a trusted job named `evidence` count attempts and upload the following files together, even after a failed test. Use one immutable artifact named `delivery-evidence-${{ github.run_attempt }}` per workflow attempt, with these files directly at the archive root. Export the independent count as the job output `attempts`. Preserve the history across reruns or pause for reconciliation.
-3. Add a job like this alongside the producer. Select budgets before looking at results. Require both the producer and the review in branch policy. The examples below allow a three-cent increase, 25 ms more total time and 10 ms more per required test.
+3. Require both the producer and the review in branch policy. Choose budgets before the run. The job below allows three extra cents, 25 ms more for the whole run and 10 ms more per required test.
 
 ```yaml
   delivery:
@@ -37,11 +37,15 @@ Use the cost gate when the job summary is enough. These SARIF findings concern a
 | `1.xml`, `1.json`, then `2.xml`, `2.json` and so on | Each JUnit report and its [protected binding](../../ARCHITECTURE.md#check-the-exact-build) in attempt order |
 | `metrics.json` | [Whole-run record](../../TRACE.md#save-a-ci-decision) bound to that baseline, patch, build and ordered list of report digests |
 
-The wrapper accepts 1–999 numbered attempts and permits one retry. More retries hold. All three budget increases default to zero. A missing metric is unknown. A known violation still blocks the change. Review exits are `0 PASS`, `1 HOLD` and `2 INCONCLUSIVE`. Actions shows either nonzero result as a failed step. A missing artifact or broken runner also blocks review. Inspect the reason before retrying.
+The wrapper accepts 1–999 numbered attempts and permits one retry. More retries block the change. All three budget increases default to zero.
 
-Keep the workflow, count, policies and evidence producer under independent control. Checking hashes cannot detect a producer that rewrites both the evidence and its bindings. The review checks out the base for a pull request. For other events use a trusted ref. Protect the caller and reusable workflow too, since an editable caller can bypass the review. Keep raw XML and build artifacts within the intended audience.
+Actions marks either nonzero result as a failed step. Read the verdict to decide what to do. `HOLD` (1) means a known violation, even if a different measure is missing. `INCONCLUSIVE` (2) means evidence is missing or invalid. `PASS` (0) means the supplied checks passed. A broken runner or missing artifact also blocks the review.
 
-**Optional PR comment.** The comment workflow defaults to `post_comment: false`. Use the cost gate for callers that cannot grant write permission to a nested job. For an authorized same-repository pull request, select `pr-comment.yml`, add `pull-requests: write` to the calling job's permissions and set `post_comment: true`. Only the separate job can post. It receives the generated body, performs no checkout and skips forks and workflow reruns. A fresh workflow run can create another comment. After an ambiguous response, inspect the PR before starting another run. Never give PR code a write token.
+Protect the workflow, its caller, the producer and the independent attempt count. An author who can replace a report and its digest can make the two agree. On pull requests the review checks out the base. Use a trusted ref for other events. Limit access to the raw XML and build artifacts.
+
+**Posting a comment is optional.** The default is `post_comment: false`. For an authorized same-repository pull request, select `pr-comment.yml`, grant the calling job `pull-requests: write` and set `post_comment: true`. If a nested job cannot receive that permission, use the cost gate.
+
+Only the separate comment job can post. It receives the generated body, performs no checkout and skips forks and workflow reruns. Never give PR code a write token. A fresh workflow run can create another comment, so check the PR first if the previous response was ambiguous.
 
 ## Try it offline
 
@@ -51,4 +55,6 @@ From the repository root, use [Capture one run](../../TRACE.md#capture-one-run) 
 python3 -B benchmarks/workflows.py "$r"
 ```
 
-Expect five decisions per template. Equality passes. One extra cent, one extra nanosecond and a green retry after a failed first attempt each hold. Removing the metrics returns inconclusive. The [simulation](../../benchmarks/workflows.py) parses the YAML, executes its review commands and captures the outgoing comment body in a temporary directory. It supplies controlled costs and elapsed times over the captured build and JUnit bindings. It checks the permission and event conditions as text. Artifact transport, hosted expression evaluation and token permissions still need a separately authorized Actions run.
+Each template faces the same five cases. Equality passes. An extra cent, an extra nanosecond or a green retry after a failed attempt each give `HOLD`. Missing metrics give `INCONCLUSIVE`.
+
+The [simulation](../../benchmarks/workflows.py) parses the YAML, runs its review commands and captures the comment in a temporary directory. It supplies controlled costs and times for the captured build. It checks permission and event conditions as text. Artifact transport, hosted expressions and token permissions need a separate authorized Actions run.

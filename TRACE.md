@@ -1,12 +1,14 @@
 # Can the green retry clear this change?
 
-A repository contains two services with a file named `inputs.py`. The review service changes. Its first test run fails to import the package and a retry passes. **Which record would tell you if the green XML had been filed under both jobs?** Then decide which service needs a code owner after the rollback.
+The first job couldn’t import a package. Its retry passed. Someone saved the green report twice. **Can you tell which job it belongs to?**
 
-For a change from an existing project, [review a real test-only fix](#review-a-real-test-only-fix). The two exercises run independently.
+In this example, the review and worker services both have a file named `inputs.py`. Only one changes. You’ll see how the original CI record and the full file path change the review.
+
+For a published incident, [inspect the test-only fix](#review-a-real-test-only-fix). It runs independently of this example.
 
 ## Capture one run
 
-Use a trusted checkout or extracted source archive on Linux. Use Bash, Git, Python 3.12 with pytest and an installed [CLI](README.md). Run each command separately without automatic exit on error. Keep the directory private. JUnit can contain local paths.
+Start at the root of a trusted checkout or unpacked source archive. Use Linux, Bash, Git, Python 3.12 with pytest and the [installed CLI](README.md#follow-a-pull-request). Run commands separately with automatic exit on error disabled. Keep JUnit files private because they can contain local paths.
 
 ```bash
 work=$(mktemp -d)
@@ -15,7 +17,7 @@ python3 -B benchmarks/review.py --monorepo "$r"
 git apply --numstat < "$r/change.patch"
 ```
 
-Stop if capture failed. The [producer](benchmarks/review.py) changes a disposable copy of the timestamp parser. Git should report one insertion and one deletion in `services/review/src/ai_delivery/inputs.py`. Only this service goes into the ZIP. A separate CI record binds each result to the patch, archive and XML bytes.
+Stop if capture fails. The [script](benchmarks/review.py) edits a temporary copy of the timestamp parser. Expect one insertion and one deletion in `services/review/src/ai_delivery/inputs.py`. Only the review service goes into the ZIP. CI records the digests of the patch, archive and XML for each attempt. That record is the **binding**.
 
 ## Compare the records
 
@@ -40,17 +42,19 @@ rollback --protect services/worker/src/ai_delivery/inputs.py
 rollback
 ```
 
-Open the new `review.html` offline. The patch counts apply to the change as a whole. Choose **Show findings only** to locate the first failure. Expand its row, then clear the filter to compare both attempts. The filter leaves the overall decision and declared report count intact.
+Open `review.html` offline. Choose **Show findings only**, expand the failed attempt and clear the filter to see the retry beside it. The patch totals, declared report count and overall decision stay visible.
 
-**Required passed** counts tests that passed in the baseline and passed again. **Lost passes** separates missing, failed and skipped cases. A new test cannot replace a missing one. **Max time change** shows the largest signed difference among comparable required tests. Check how many have both timings before relying on that number.
+- **Required passed** counts the tests that passed both times.
+- **Lost passes** groups missing, failed and skipped tests. A new test cannot replace a missing one.
+- **Max time change** shows the largest signed difference. Check how many required tests have two timings before relying on it.
 
 <details>
-<summary>Check the decision and the record that changed it</summary>
+<summary>Which record changes the decision?</summary>
 
 | Observation | Evidence | Exit |
 | --- | --- | ---: |
 | Original attempts | The first failed. The green retry covers the same single test. | HOLD 1 |
-| Copy XML and its binding | One report appears twice. The second job remains unverified. | INCONCLUSIVE 2 |
+| Copy XML and its binding | The same report appears twice. One attempt remains unverified. | INCONCLUSIVE 2 |
 | Substitute only the retry XML | The first job’s retained digest contradicts the substituted bytes. | HOLD 1 |
 | Truncate restored XML | The report cannot be parsed and its digest differs from the original. | HOLD 1 |
 | Protect the review service | Even the rollback touches the protected file. Ask its owner. | HOLD 1 |
@@ -59,13 +63,13 @@ Open the new `review.html` offline. The patch counts apply to the change as a wh
 
 </details>
 
-The rehearsals leave every original file intact. In a real incident recover the original records from trusted CI, check distinct job IDs and repeat the review without injection. The [binding check](ARCHITECTURE.md#review-every-attempt) cannot detect a coordinated replacement of all trusted evidence. Keep the required path policy in force. A pass here never grants permission to merge.
+The original files stay intact. For a real incident, recover both records from CI, verify distinct job IDs and rerun without injection. The [binding check](ARCHITECTURE.md#review-every-attempt) cannot detect someone replacing all the evidence together. The protected path still needs its owner’s approval.
 
 ## Save a CI decision
 
-For CI wiring, [choose a job summary, SARIF artifact or optional PR comment](examples/workflows/README.md). All three templates use this command and preserve its blocking decisions.
+[Choose a job summary, SARIF file or optional PR comment](examples/workflows/README.md). Each format carries the decision for the entire change.
 
-Use the [capture above](#capture-one-run) and the two [shell functions](#compare-the-records) in the same shell. Which run would you send back to the reviewer if every test in the **last** XML passed?
+Use the [capture](#capture-one-run) and [shell functions](#compare-the-records) from the same shell. The retry has a passing final report. Its comment should still show the first failure.
 
 ```bash
 retry_code=0
@@ -89,22 +93,22 @@ PY
 
 Expect `HOLD 1 ['HOLD', 'PASS']` on the retry. Its first attempt failed. The rollback should give `PASS 0 ['PASS']` on a comparable worker. Inspect any overrun before drawing a conclusion. The ten-second allowance accommodates local variation in this exercise. Choose your actual limit before the run.
 
-The comment's `body` holds the Markdown table. The other fields are local review data. SARIF records a run-level error for each violation and a warning for each evidence gap. These findings concern an entire run, so they have no invented file locations. A code viewer that requires source annotations may omit them. Read `runs[0].properties.verdict` and preserve the process exit even if the viewer shows nothing. Neither format posts a comment or uploads a file.
+The comment’s `body` contains the Markdown table. SARIF records violations as errors and gaps as warnings for the whole run. Some viewers hide findings without source locations. Read `runs[0].properties.verdict` and preserve the exit code even if the viewer looks empty. Both formats stay local.
 
 ### Measure cost and elapsed time
 
-The capture measures wall time from the first pytest launch to the last exit, including the wait between attempts. These local runs have zero external provider charges. That says nothing about machine or staff cost. Open `retry-metrics.json` for a complete example.
+The clock runs from the first pytest launch to the last exit, including the wait between attempts. These local runs incur no external provider charge. Machine time and staff time still cost money. See `retry-metrics.json` for a complete record.
 
 | Record | Match to the inspected files | Required measures |
 | --- | --- | --- |
 | `baseline` | `junit_sha256` for the required suite | `cost_cents` and `latency_ns` |
 | `current` | `patch_sha256`, `artifact_sha256` and a list `junit_sha256` in supplied attempt order, last report last | Same measures over **all** attempts |
 
-Use exactly these fields and lowercase SHA-256 digests. Both measures are integers from zero through 2⁵³ − 1. Take cost in USD cents from comparable billing records. Use a single elapsed interval in nanoseconds so parallel tests do not double count time. Missing cost stays unknown. Keep this export and the attempt inventory under independent CI control. Matching bytes alone cannot establish that the issuer reported every charge or job.
+Use exactly these fields and lowercase SHA-256 digests. Both measures are integers from zero through 2⁵³ − 1. Use comparable bills in USD cents. Take one elapsed interval in nanoseconds to avoid counting parallel time twice. Leave unknown cost missing. Protect the export and attempt inventory independently. A matching digest cannot tell you whether the exporter omitted a charge or a job.
 
 With `--metrics`, the allowed increases default to zero. Set `--max-cost-increase-cents` and `--max-latency-increase-ms` as needed. Equality passes. A one-cent or one-nanosecond excess holds even when the other measure is missing. The existing `--max-slowdown-ms` still checks each required test independently.
 
-Keep the process exit. A known violation or mismatched digest gives `HOLD 1`. A missing measure, missing file or invalid record alone gives `INCONCLUSIVE 2`. A comparable run inside all limits gives `PASS 0`. Invalid CLI arguments also exit 2 and may produce no JSON. Reject a missing, stale or rehearsal report before acting. A passing local review grants no merge authority.
+Keep the exit code. A known violation or digest mismatch gives `HOLD 1`. A missing measure, file or invalid record alone gives `INCONCLUSIVE 2`. A comparable run inside the limits gives `PASS 0`. Invalid arguments can exit 2 without JSON. Check that the report is fresh and the rehearsal flags are off.
 
 ## Review a real test-only fix
 
@@ -117,15 +121,15 @@ work=$(mktemp -d)
 bash benchmarks/installed_ci.sh "${REPLAY_CLONE:?Set REPLAY_CLONE to the local clone}" "$work/incident"
 ```
 
-The [script](benchmarks/installed_ci.sh) exports the pinned revisions without changing either checkout. It runs both test files against one installed wheel. The hosted check used unittest. This local replay uses pytest to produce new JUnit reports. It does not download the hosted logs.
+The [script](benchmarks/installed_ci.sh) exports both revisions and leaves the checkouts untouched. It runs the original and corrected tests against one installed wheel. The hosted check used unittest. The local run uses pytest to produce new JUnit reports.
 
 <details>
 <summary>Check the import failure and the two decisions</summary>
 
 The old tests passed from the working directory. With Python’s isolated mode, collection stopped before those tests ran. The fixed file loaded the benchmark explicitly. All four original test identities passed in isolation.
 
-Open `incident/evidence.html` and `incident/owner.html`. Both show one file, eight additions, two removals and four required passes. The first review checks the recorded evidence and exits 0. Adding the protected path alone changes the result to HOLD, exit 1. Ask the owner to inspect the test edit. The demonstration itself exits 0 when both predictions match.
+Open `incident/evidence.html` and `incident/owner.html`. Both show one file, eight additions, two removals and four required passes. The evidence check exits 0. Protecting the test file changes the review to `HOLD`, exit 1. Its owner still needs to inspect the edit. The demonstration itself exits 0 when both predictions match.
 
-The protected path is a policy you supply for this comparison. The failed parent and fixed child are different revisions, so they cannot count as retries of the same build.
+The protected path is a policy supplied for this comparison. The failed parent and fixed child are different revisions. Count them as separate builds.
 
 </details>

@@ -1,8 +1,8 @@
 # Check a real change
 
-A green job can run fewer tests than the previous job. To tell which disappeared, keep the old report and match each test by its class and name. To check a move, inspect both the source path and destination.
+Yesterday’s suite passed. Today’s suite also passed, but one required test never ran. Compare the test identities in the two reports to find the loss. Check the patch as well. A rename can move a protected file out of view.
 
-From the repository root, use a trusted base revision and save the complete diff outside the checkout. Use the same test selection and environment for both revisions. Collect the baseline report on the base in a separate clean checkout. Use the actual suite for the change under review. Only run code you trust.
+Start from a trusted checkout. Set `BASE` to the approved revision, `OUT` to a fresh private directory outside the repository and `PROTECTED_FILE` to the path you care about. In a separate clean checkout of `BASE`, save the passing suite as `$OUT/base.xml`. Use the same test selection and environment below. Run code only from revisions you trust.
 
 ```sh
 git diff --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ \
@@ -12,14 +12,14 @@ ai-delivery check-change "$OUT/change.diff" "$OUT/current.xml" \
   --baseline "$OUT/base.xml" --protect "$PROTECTED_FILE"
 ```
 
-Set `PROTECTED_FILE` to an exact repository-relative path, or omit the option. Repeat it to cover multiple files. Without `--baseline`, the command above only checks the observed run and protected paths. It cannot say which tests disappeared. Preserve the runner's exit status independently.
+Use paths relative to the repository root. Repeat `--protect` for each protected path or omit it if none apply. Without `--baseline`, you can see current failures and protected edits but cannot identify a lost test. Keep the runner’s own exit status.
 
 ## Check the exact build
 
-Use this check when the package can change after review. A green report from one archive cannot clear a different archive built from the same commit.
+The same commit can produce two different packages. Which one did CI test?
 
-1. Before the run, have the reviewer preserve a separate, fully passing JUnit report for the required suite (`base.xml`) and the approved package (`approved.zip`). Each required test is identified by its exact JUnit `classname` and `name`. The current run may include extra tests.
-2. Have trusted CI retain the exact diff, current JUnit XML and the digest of the package it actually tested. Keep its record outside the proposed change. The following producer example assumes the trusted job has already tested `tested.zip` and retained its exit status. Set `OUT` to that job's export directory. Keep the inputs unchanged and protect the resulting record from later edits. If evidence is missing, recover the original job record. Reconstructing it from files supplied by the change author would defeat the check.
+1. The reviewer keeps the approved package (`approved.zip`) and a separate, fully passing JUnit report (`base.xml`). Each required test has an exact `classname` and `name`. The next run can add tests.
+2. The CI job tests `tested.zip` and saves its exit status. In that trusted job, set `OUT` to the export directory. Record the three digests below and protect the record outside the patch. Missing records need to come from CI. Rebuilding them from an author’s replacement files would defeat the check.
 
 ```sh
 python3 -ESB - "$OUT" <<'PYTHON'
@@ -38,28 +38,34 @@ record = {"patch_sha256": digest("change.diff"),
 PYTHON
 ```
 
-3. In the review environment, set `OUT` to the directory containing the preserved inputs. Supply the reviewer’s approved file independently of CI's record. Install the [CLI](README.md) first.
+3. In the review environment, [install the CLI](README.md#follow-a-pull-request). Point `OUT` at the preserved files. Supply the reviewer’s independent `approved.zip` alongside the CI record.
 
 ```sh
 ai-delivery check-change "$OUT/change.diff" "$OUT/current.xml" \
   --baseline "$OUT/base.xml" --binding "$OUT/ci.json" --artifact "$OUT/approved.zip"
 ```
 
-Supplying either `--binding` or `--artifact` enables the build check. It requires both options and `--baseline`. Each digest is 64 lowercase hexadecimal characters. A byte mismatch or a lost required test gives `HOLD` (1). Missing evidence alone gives `INCONCLUSIVE` (2). A lost test still holds when the artifact digest is unavailable. Reusing the current XML file as its own baseline is inconclusive. Keep the approved suite under separate control because a copied report cannot establish independence.
+The build check needs `--binding`, `--artifact` and `--baseline` together. Omit the first two and build identity goes unchecked. Each digest has 64 lowercase hexadecimal characters.
 
-A `PASS` (0) means the supplied bytes and test results agree with the trusted inputs. The checker streams the binary artifact without extracting it. It cannot authenticate the CI job, establish which bytes the runner executed, verify that a patch produced the archive or authorize deployment. Keep the inputs stable during the check. Omitting both new options leaves build identity unchecked.
+| Result | What to do |
+|---|---|
+| `HOLD` (1) | Investigate a byte mismatch or a lost required test. A known loss still blocks the change when a digest is missing. |
+| `INCONCLUSIVE` (2) | Recover missing evidence. Supplying the current XML as its own baseline also leaves the decision open. |
+| `PASS` (0) | The supplied bytes and test results agree with the trusted inputs. Keep the release decision separate. |
+
+Keep the files stable during the check. The tool reads the archive without unpacking it. It cannot verify the CI issuer, establish what ran or prove that a patch produced that archive. A copied baseline also needs an independent source.
 
 ## Follow the evidence
 
-1. [The command](src/ai_delivery/cli.py) limits each UTF-8 patch, XML or JSON file to 16 MiB. [The parser](src/ai_delivery/change.py) asks Git for NUL-delimited change statistics in a temporary directory. It never applies a patch. Renames also need a reverse lookup. A patch without standard prefixes could lose a directory in that lookup, so regenerate it.
+1. [The CLI](src/ai_delivery/cli.py) accepts UTF-8 patches, XML and JSON up to 16 MiB per file. [The parser](src/ai_delivery/change.py) asks Git for NUL-delimited change statistics in a temporary directory. It never applies the patch. Keep the usual `a/` and `b/` prefixes so the reverse lookup for renames preserves the full path.
 2. JUnit XML must have a suite or suites root. The reader rejects document type declarations, compares declared totals with named cases and distinguishes skipped, failed and passing results. It accepts nested suites and checks for duplicate identities. Test output and case names stay out of the summary.
-3. Exit 1 means `HOLD` on a protected change, current failure or loss of a previous passing case. A skipped case that passed before also counts as a loss. Exit 2 means `INCONCLUSIVE` for ambiguous evidence with no known veto. Exit 0 means the observed checks passed. A known veto survives another missing input.
+3. A protected edit, current failure or lost pass blocks the change. Skipping a previously passing test counts as a loss. A known violation takes priority over a separate gap.
 
-The check assumes trusted exports from the same project and scope. Git reports a path, not whether an edit is safe. A name match cannot detect weakened assertions. A report alone cannot prove the identity of the deployed binary. See [trade-offs](TRADEOFFS.md).
+Compare exports from the same project and scope. Even if every name matches, a reviewer still needs to check whether an assertion got weaker. See [where the check stops](TRADEOFFS.md).
 
 ## Try a smaller green run
 
-On this checkout, set `OUT` to a new private directory and generate the patch as above with a base that differs from HEAD. What should happen when a green job skips collecting one test?
+Use a fresh private `OUT` directory and a `BASE` that differs from HEAD. Generate the patch as above, then leave one case out of the second run.
 
 ```sh
 python3 -m pytest test_change.py --junitxml="$OUT/base.xml"
@@ -76,13 +82,13 @@ Both jobs finish green. One named case disappears. The comparison holds the seco
 
 ## Review every attempt
 
-Use the [local Markdown review](LEARN.md#level-4-review-an-automated-change) for retries of one selection on one build. Supply the latest XML and binding as for `check-change`. Repeat `--earlier XML BINDING` in chronological order for all preceding attempts. Set `--attempts` from the CI run inventory, independently of the files you downloaded. Keep unrelated test selections separate.
+For [one build and one test selection](LEARN.md#level-4-review-an-automated-change), give the reviewer the latest XML and binding plus `--earlier XML BINDING` for each earlier attempt, oldest first. Take `--attempts` from the CI job inventory. Counting downloaded files would hide an omitted attempt.
 
 The checker applies the same patch, build, required suite and optional protected paths to every attempt. Set `--max-retries` to the permitted number of additional attempts (default zero). `--max-slowdown-ms` is a nonnegative integer allowance **per required case**. It compares each recorded JUnit `time` in seconds with that case’s baseline. Durations accept up to 12 integer digits and nine decimal places. Equality is within budget. A single measured overrun, known failure or protected change holds the review even when other evidence is missing.
 
-A missing duration, byte-identical XML or inconsistent attempt count leaves the review inconclusive unless a hold takes precedence. Keep the runner status, inventory and binding with the CI owner. The comment shows counts and reasons without including source, test names or captured output.
+A missing duration, byte-identical XML or inconsistent attempt count leaves the review inconclusive unless a known violation blocks it. The CI owner keeps the runner status, inventory and bindings. The comment shows counts and reasons without source code, test names or captured output.
 
-**Why keep the original records?** Removing an optional suite timestamp from a green report changes its digest. Substituting that export for the first failed attempt gives `HOLD` against the original CI binding. Regenerating the binding from the replacement can produce a misleading `PASS`. Match each entry to its own job in the protected history. Pause if the CI owner cannot establish which attempts actually ran.
+**Why keep the original records?** Removing an optional timestamp from a green report changes its digest. Substitute that report for the first failed attempt and the original binding catches it. Rebuilding the binding from the substitute can produce a false pass. If a job cannot be matched to the protected history, pause the review.
 
 ### From CI records to a review
 
@@ -99,14 +105,16 @@ protected attempt count + ordered report and binding pairs
     detailed Markdown   Actions table     offline HTML
 ```
 
-Use [the Actions example](LEARN.md#summarize-the-attempts-in-github-actions) for a compact job summary. The command writes Markdown to stdout. Only the caller chooses where to put it. Add `--html NEW_FILE` for the underlying counts and timings. Every view uses the same fixed reasons and report order.
+The [Actions example](LEARN.md#summarize-the-attempts-in-github-actions) writes a compact Markdown table to stdout. Add `--html NEW_FILE` to inspect counts and timings offline.
 
-The [offline report](TRACE.md#compare-the-records) uses the same parsed observations as the terminal. It keeps file paths, test names, XML and raw failure text out of the page. The header summarizes the patch. Each row compares the supplied report with the baseline, including the largest measured time change in milliseconds. Durations are compared in integer nanoseconds before formatting. Missing measurements leave a gap even if all observed tests passed. One known overrun still holds the change. Filtering affects only which rows are visible on screen.
+The [offline report](TRACE.md#compare-the-records) uses the same observations and order as the terminal. It leaves out paths, test names, XML and raw failure text. The header covers the whole patch. Each row compares one attempt with the baseline. The checker compares durations in integer nanoseconds before displaying milliseconds. Filtering the table leaves the decision unchanged.
 
-A partial report can show a PASS title with no evidence below it. The writer closes the complete file in a private directory beside the destination, then creates a hard link at the requested name. An occupied name stays untouched. If the filesystem cannot create hard links, use the terminal result and a fresh destination on a compatible filesystem. An interrupted save keeps exit 1 for a known violation and returns 2 otherwise. A killed process may leave a private staging directory. This check covers visibility during a save, with no promise of recovery after power loss.
+**If the report fails to save**, check the exit code before opening any file at the destination. A partial page could show PASS above an empty report. The writer closes the file in a private directory beside the destination, then creates a hard link at the requested name. It leaves occupied names alone. On filesystems without hard links, use the terminal result or choose a fresh name on a compatible filesystem.
+
+A detected save failure preserves exit 1 for a known violation. Otherwise it returns 2. Killing the process can leave a private staging directory. This protects readers during a save and offers no guarantee after power loss.
 
 [Rehearse a missing report](LEARN.md#rehearse-a-missing-report) with all declared pairs present and at least two attempts. `--inject drop-first` omits the first pair. `--inject copy-latest` replaces the first pair with a copy of the last. Both keep the original attempt count and budgets. Compare with the ordinary review before making a decision. A fresh export of one job can still have different bytes. Only the CI owner can establish that two jobs ran.
 
-[Compare two partial substitutions](TRACE.md#compare-the-records). With at least two attempts, `--inject spoof-retry` puts the last XML under the first binding. With one or more attempts, `--inject corrupt-junit` removes the last non-whitespace character of the final XML before hashing and parsing. Neither changes the files on disk. A malformed report alone leaves a gap. A contradiction with the retained digest is a known violation, even when parsing fails.
+[Compare two substitutions](TRACE.md#compare-the-records). With at least two attempts, `--inject spoof-retry` pairs the final XML with the first binding. With one or more, `--inject corrupt-junit` removes the last non-whitespace character of the final XML before hashing and parsing. Both leave disk files intact. A parse error alone leaves a gap. A contradiction with the retained digest still blocks the change.
 
 Use `--protect` with the full Git path, including any service directories. For example, protecting `services/review/src/ai_delivery/inputs.py` leaves the worker service’s copy out of scope. The checker cannot determine whether a caller supplied the organization’s complete protected list.

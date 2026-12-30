@@ -2,17 +2,17 @@
 
 [Engineering map](map.md) · [Review workflow](development.md) · [Release controls](release.md)
 
-**Choose your starting point.** A file can pass validation without giving the operator proof that the receiver imported it. Start with the complaint if you’re reviewing the code. If the tests already pass, [inspect the execution records](#did-both-imports-finish).
+“The importer rejects my file with 100 rows.” A developer suggests raising the limit to 101. That would fix this complaint and could let another customer submit too many records.
 
-Keep one [decision record](../FIELD_GUIDE.md#team-decision-record) as you go. Run the commands from the repository root with CPython 3.12 and only the trusted examples.
+[Check the counting rule](#establish-the-contract) if you’re reviewing the fix. If validation already passes, [check the receiver](#did-both-imports-finish). The two checks answer different questions.
 
-**Complaint.** “The importer rejects a file with 100 rows.” A developer suggests increasing the maximum to 101. Before looking at the code, describe two files that could expose a mistake in the proposed fix. Would a test that accepts exactly 100 settle the issue?
+Run the trusted examples from the repository root with CPython 3.12. [Decision record](../FIELD_GUIDE.md#team-decision-record)
 
 ## Establish the contract
 
-Give the product owner two examples, including a file with 100 data records and a header. Does the header count? Is the upper bound inclusive? If the rule is missing or contradictory, keep the current restriction and request a decision. A test from an older release cannot answer for the owner.
+Does the header count? Is 100 allowed? Give the product owner two examples, one with a header and one without. If the approved versions disagree, keep the current restriction until the owner settles the rule.
 
-Assume the owner approves **up to 100 data records**, with an optional header declared by the caller. The file adapter parses the agreed two-column dialect, validates any declared header and gives a count to the limit check. A model may suggest a patch. It has no role deciding the count, raising the limit or approving its own test.
+For this case the owner approves **up to 100 data records**. The caller declares whether the file has a header. The adapter parses the agreed two-column format, validates any declared header and passes the data count to the limit check. An assistant can propose a patch. The owner decides the rule and the reviewer checks it independently.
 
 ## Run the competing explanations
 
@@ -30,9 +30,9 @@ python3 -ESB -m unittest -v test_intake test_decisions
 | 101 items without a header | 101 | 101 | Reject |
 | 100 items without a header | 100 | 100 | Accept |
 
-Both 101-line files look the same to a line counter. The file with a header contains 100 data records and fits the limit. The other contains 101. Raising the limit to 101 or always subtracting one would admit the oversized file. A quoted newline can also spread a single record across physical lines.
+A line counter sees 101 lines in both of the first two files. Raising the limit or always subtracting one admits the oversized file. A quoted newline can also split one record across two lines.
 
-The [independent expectations](../test_intake.py) cover all three inputs, a second oversized file, embedded newline and missing format authority. This small parser accepts nonempty item names and ASCII digit quantities. It does not implement a general import service, resource limits or full business validation.
+The [independent tests](../test_intake.py) cover all three inputs, another oversized file, an embedded newline and a missing header convention. The example accepts nonempty item names and ASCII digit quantities. A real service needs separate resource limits and business validation.
 
 ## Distinguish two kinds of stale context
 
@@ -41,23 +41,23 @@ The [independent expectations](../test_intake.py) cover all three inputs, a seco
 | The approved limit is current. The assistant used old API notes saying the parser returned a count including the header. | At the pinned revision inspect the adapter signature and capture the count it actually passes for both 101-line files. | Refresh the API example and remove any second subtraction. Keep the product rule and boundary tests fixed. |
 | Parser output agrees with the current API. The assistant used an old requirement saying “under 100”. | Compare the effective rule and its approval history outside the patch. | Update the expectation only after the owner confirms the active version. A missing version requires review. |
 
-**Try the distinction.** The adapter passes 100 and the validator rejects it. Why would subtracting one more seem to fix the problem?
+The adapter passes 100 and the validator rejects it. Why would subtracting one more seem to fix the problem?
 
 The strict comparison now sees 99 and accepts the file. The extra subtraction hides the faulty comparison. Once someone corrects the comparison to include 100, a file with 101 records will slip through as 100. Keep separate tests for the count the adapter supplies and the limit the validator enforces.
 
 ## Did both imports finish?
 
-**Worked example.** The validator returns `ACCEPT` when a file qualifies for import. To confirm completion, the owner requires exactly one receiver record matching the team, local batch number, file digest and parsed data count. The digest identifies the file contents. Two customers can send identical bytes, so the operator also needs to check which team submitted the batch.
+Match four fields at the receiver. Use the submitting team, its local batch number, the file digest and the parsed data count. Two customers can send identical bytes.
 
-For example, North submits batch 6 with 99 data records. If the expected digest is D and the receiver records exactly one `(North, 6, D, 99)`, the operator can confirm that batch. An invoice alone cannot tell the operator which file arrived.
+If North sends batch 6 with digest D and 99 records, exactly one receiver row matching `(North, 6, D, 99)` confirms it. An invoice alone cannot.
 
-**Your turn.** North and South each submit their own batch 7. Both use the same file with a declared header and 100 data records. The old process completed both for 200 cents total. The new bill is 160 cents. Both teams have approval, no reported incident and no additional review or rework charges. Only North’s captured evidence changes across A, B and C. South is your control.
+Now North and South both send batch 7. Each submits the same file with a header and 100 data records. The old process completed both for 200 cents. The new bill is 160 cents. Both teams have approval, no reported incident and no extra review or rework charges. Only North’s evidence changes across A, B and C.
 
 ```sh
 python3 -ESB import_receipts.py --show
 ```
 
-Read each tuple as `(team, batch, SHA-256, data count)`. `None` means the observation is unavailable. Before checking, write a row for each case in the [team decision record](../FIELD_GUIDE.md#team-decision-record). Which batches can you confirm? What is missing or contradictory? Can you justify 80 cents per completed batch? Name the next person to act, the evidence that would reverse your call and what must stay unchanged. Decide whether to send another file.
+Each row shows `(team, batch, SHA-256, data count)`. `None` means the observation is unavailable. Can you justify 80 cents per completed batch in all three cases? Would you send another file?
 
 ```sh
 python3 -ESB import_receipts.py
@@ -67,7 +67,7 @@ python3 -ESB -m unittest -v test_import_receipts
 <details>
 <summary>Check the decisions and the recovery</summary>
 
-[The comparison](../import_receipts.py) first gives [the pilot rule](../rollout.py) two successful validations as its acceptance count. It returns `CONTINUE` because 160 / 2 beats 200 / 2. The calculation assumes both imports finished. Check the receiver records before using that figure.
+[The comparison](../import_receipts.py) counts two successful validations. The [pilot rule](../rollout.py) returns `CONTINUE` because 160 / 2 beats 200 / 2. That arithmetic assumes both imports finished. Here’s what the receiver actually supports.
 
 | Case | North | South | Evidence and next action |
 | --- | --- | --- | --- |
@@ -79,17 +79,17 @@ Only A supports 80 cents per completed batch from the initial capture. In B, two
 
 C remains disputed because both captures name South. Counting South twice would hide the gap in North’s evidence. Missing evidence alone cannot establish that a write failed. None of the three cases calls for another submission.
 
-**Independent check.** Cover the bill. For each expected team, compare all four fields and count matching rows. Then uncover the bill and count completed batches only when the evidence is settled. [The tests](../test_import_receipts.py) also reject a duplicate receipt, a different file and a different count.
+Match all four fields for each team before dividing the bill by completed batches. [The tests](../test_import_receipts.py) also reject a duplicate receipt, a different file and a different count.
 
 </details>
 
-This fixture calls the [actual parser and limit check](../intake.py) and appends accepted records in memory. The three captures describe one pair of executions per run. Each command recreates the fixture. The simulation has no durable receiver, authenticated bill or automatic retry protection. The green patch exercise uses separate snippets. No patch is installed here.
+The fixture uses the [actual parser and limit check](../intake.py). Each command starts fresh and stores the accepted rows in memory. All three captures describe the same pair of executions. The exercise installs no patch and provides no durable receiver, authenticated bill or automatic retry protection.
 
 ## Carry the decision to release
 
-1. **Reviewer.** Record the rule version, adapter version, permitted files, failing case, unaffected control and tested revision. Prefer a deterministic fix. Compare any assistant proposal on the same fixtures, review minutes and rework. Reject a proposal that bypasses a required check.
-2. **Build owner.** Bind the reviewed revision to the built artifact and configuration. Run the file fixtures against that artifact. Recheck current policy, scan and authorization at release. Run `python3 -ESB journey.py --summary` for a **separate simulation** of approval, deployment and team-specific rollback. Its receipts do not certify the importer.
-3. **Operator.** First compare both versions on approved synthetic or shadow records without writing them twice. Limit initial writes to one reversible group. Split outcomes by declared header mode and client version. Pause on an oversized acceptance, a disputed side effect or a rejection of the 100-record control.
-4. **Incident lead.** Contain the affected route. Check schema compatibility before restoring the last known safe artifact. If that path still rejects legal files, hold them for manual review. Match each prior import to a durable receipt and reconcile uncertain writes before resubmission. Verify accepted records, rejected records, duplicates and the unaffected client. A version change cannot retract an already accepted import.
+1. **Reviewer.** Save the rule, adapter version, permitted inputs, failing example, unaffected control and tested revision. Compare a direct fix with any assistant proposal on the same fixtures, review time and rework. Reject a bypassed check.
+2. **Build owner.** Bind the reviewed revision to the build and configuration. Run the file fixtures on that build. Recheck policy, scan and approval at release. The separate `python3 -ESB journey.py --summary` example models team rollback. Its receipts cover the review instructions, not this importer.
+3. **Operator.** Compare both versions on approved shadow or synthetic input without double writes. Start with one reversible group. Split outcomes by header mode and client version. Pause on an oversized acceptance, a disputed write or rejection of the 100-record control.
+4. **Incident lead.** Pause the affected route. Check schema compatibility before restoring the previous build. Send legal files that still fail to manual review. Reconcile uncertain writes against durable receipts before resubmitting. Verify accepted and rejected records, duplicates and the unaffected client. A rollback cannot retract an accepted import.
 
 Production rollout and incident response are design exercises. The local receipt check never writes customer records. [Compare with a runtime feature](runtime.md) that drafts explanations while the validator retains authority.

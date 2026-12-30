@@ -1,11 +1,11 @@
 ---
 name: Reproducible defect
-about: Show a wrong decision or a failed command with synthetic data
+about: Show where a command failed or a review decision went wrong
 ---
 
-For sensitive defects, follow SECURITY.md privately. Omit real records and credentials.
+For a sensitive issue, use the private route in SECURITY.md. Use invented data here and leave out credentials.
 
-- Revision, OS and Python
-- Command and smallest synthetic input
-- Expected verdict and exit
-- Actual verdict and exit
+- Which revision, operating system and Python version did you use?
+- What command and smallest input reproduce the problem?
+- Which verdict and exit code did you expect?
+- What happened instead?

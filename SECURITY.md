@@ -1,9 +1,11 @@
 # Safe use and private reports
 
-The CLI reads local files. Keep them outside version control and use aliases. Team names appear in release output. Treat the results as review evidence. Enforce live permissions separately at deployment.
+For a sensitive defect, use **Security → Report a vulnerability** on GitHub. If that option is unavailable, ask for a private channel without disclosing the defect. Use invented data in a reproduction. Support is best effort.
 
-The examples assume trusted policies, membership records, test results and a clock. They are educational exercises. Keep them separate from real authorization, CI and deployment systems.
+## Running the lab
 
-The code review launches Python subprocesses on the included synthetic snippets. It does not sandbox untrusted code. Review any changes before running them. Never paste third-party patches, private records, access tokens or production settings into the exercises.
+The code review exercises start Python subprocesses on the supplied examples. They provide no sandbox. Inspect changes before running them. Never put untrusted patches, credentials or production settings in the exercises.
 
-Use GitHub’s **Security → Report a vulnerability** on this repository for sensitive defects. If that option is unavailable, withhold details and request a private reporting channel. Include only synthetic reproductions. Support is best effort.
+Keep local exports outside version control. Replace names with stable aliases, including team names, which appear in release output. Test reports can contain paths.
+
+The checks rely on the supplied policies, membership records, test results and clock. Protect those inputs independently. Verify current permission at deployment, even when the offline check passes.

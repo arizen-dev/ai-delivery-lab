@@ -1,10 +1,12 @@
 # Engineering map · AI in software delivery
 
-[Design an AI factory and plan adoption](factory.md) · [Offline first run](../README.md#run-a-two-team-rollout) · [Worked decisions](../FIELD_GUIDE.md) · [Worksheet](../FIELD_GUIDE.md#team-decision-record)
+[Design a delivery process](factory.md) · [Try it in 60 seconds](../README.md#try-it-in-60-seconds) · [Follow a release](../FIELD_GUIDE.md) · [Record a decision](../FIELD_GUIDE.md#team-decision-record)
 
 ## Ten decisions
 
-Choose the relevant decision before opening the result. Run commands from the repository root on Linux with Python 3.12 and Git. D05 also needs pytest. For each linked test, use `PYTHONPATH=src python3 -B -m unittest -v test_dispatch` with the corresponding filename stem. The tests pass when the checker makes the expected decision, including an intentional hold.
+A retry turns green. Did the change work, or did the retry skip the failing test? [Inspect both reports](#d05). If the build already ran, [check the deployment](#d09) before you retry.
+
+Each question pairs a local check with a decision someone on the team owns. Run the examples from the source root on Linux with Python 3.12 and Git. D05 also needs pytest. For a test file such as `test_dispatch.py`, use `PYTHONPATH=src python3 -B -m unittest -v test_dispatch`. A green test can mean the checker correctly blocked a release.
 
 - **Leader** · [D01 Choose a baseline](#d01) → [D05 Verify independently](#d05) → [D10 Price the pilot](#d10)
 - **Builder** · [D02 Define a record](#d02) → [D04 Bound the edit](#d04) → [D06 Bind the release](#d06)
@@ -16,21 +18,21 @@ Choose the relevant decision before opening the result. Run commands from the re
 
 **Is AI warranted?**
 
-Matched review windows → product lead → stop, repeat or extend the pilot.
+The product lead compares the same work with and without assistance.
 
 **D01-1 [Runnable in lab]**
 
-Blue uses the assistant on 96 of 100 eligible cases. Both approaches cost $10 per acceptance. Would you expand if completed work fell from 90 to 88?
+Blue used an assistant on 96 of 100 changes. Cost stayed at $10 per acceptance. Reviewers accepted 88 changes instead of 90. Would you expand?
 
 <details>
-<summary>Reveal the check and result</summary>
+<summary>Check what would reverse Blue’s decision</summary>
 
 ```sh
 python3 -ESB pilot.py
 python3 -ESB -m unittest -v test_pilot.Pilot.test_one_factor_reversal
 ```
 
-Blue gets `STOP` at 88. In the test, change only the assisted count to 91 with the same total cost and it earns `CONTINUE`. Remove evidence of approval and the result becomes `REVIEW`.
+Blue gets `STOP` at 88. In the test, raise the accepted count to 91 and leave the total bill alone. Blue now gets `CONTINUE`. Remove evidence of approval and the result becomes `REVIEW`.
 
 [pilot.py](../pilot.py) · [test_pilot.py](../test_pilot.py)
 
@@ -38,11 +40,11 @@ Blue gets `STOP` at 88. In the test, change only the assisted count to 91 with t
 
 **D01-2 [Decision guide / Blueprint]**
 
-Name the work that is going wrong. Compare doing nothing, a deterministic fix and assistance on the same cases. Set minimum acceptance and unacceptable harms before collecting results. If a rule meets both requirements at lower cost, keep the rule. Stop a pilot after a safety incident even if usage rises.
+Where is the team losing time or making mistakes? Compare the current process, a fixed rule and an assistant on the same jobs. Agree on the lowest acceptable result and which harms would stop the trial. Keep the rule if it meets those conditions for less. A safety incident stops the pilot even when use is high.
 
 [Frame the problem](#start-with-the-problem) · [Design the pilot](factory.md)
 
-**Limit.** These are invented costs. The exercise measures neither adoption nor a causal benefit.
+**Limit.** These fictional costs illustrate a decision rule. They say nothing about actual adoption or productivity.
 
 [Next · D05 Verify independently](#d05) · [Back to ten decisions](../README.md#ten-decisions)
 
@@ -50,21 +52,21 @@ Name the work that is going wrong. Compare doing nothing, a deterministic fix an
 
 **What counts as a record?**
 
-CSV, header declaration and approved examples → product owner and QA → testable import rule.
+The product owner and tester agree on what the importer should count.
 
 **D02-1 [Runnable in lab]**
 
-Each file has 101 physical lines. One starts with the declared header. The other contains only data. Which clears a 100-record limit?
+Two CSV files each contain 101 lines. One starts with a declared header. The other contains only data. Which fits the 100-record limit?
 
 <details>
-<summary>Reveal the check and result</summary>
+<summary>Compare the counts with and without a header</summary>
 
 ```sh
 python3 -ESB intake.py
 python3 -ESB -m unittest -v test_intake.Imports.test_schema_and_embedded_newline
 ```
 
-The header leaves 100 data records, so the first file gets `ACCEPT`. The second has 101 and gets `REJECT`. A headerless file with 100 passes. A newline inside a quoted field stays inside one record. An unknown header convention needs `REVIEW`.
+The first file has 100 data records and gets `ACCEPT`. The second has 101 and gets `REJECT`. A headerless file with 100 also passes. A newline inside a quoted field stays inside one record. When the header convention is unknown, the parser returns `REVIEW`.
 
 [intake.py](../intake.py) · [test_intake.py](../test_intake.py)
 
@@ -72,11 +74,11 @@ The header leaves 100 data records, so the first file gets `ACCEPT`. The second 
 
 **D02-2 [Decision guide / Blueprint]**
 
-Write down the schema, header flag, quoted fields and boundary examples. Give the assistant only approved examples and the applicable rule. Exclude customer rows and secrets. If two approved editions disagree, ask the rule owner before editing. Carry the selected edition into the team lock.
+Ask the owner for the schema, header convention, quoting rules and examples at the limit. Give the assistant the approved rule and sample files. Leave out customer rows and secrets. If two approved editions disagree, settle that first. Record the chosen edition in the team’s lock file.
 
 [Inspect the importer](imports.md) · [D08 Check the selected procedure and rule](#d08)
 
-**Limit.** The parser recognizes this fixture’s schema. It cannot infer an owner’s intent from the first line.
+**Limit.** The parser knows the sample schema. A column name alone can’t establish whether the first line is a header.
 
 [Next · D04 Bound the edit](#d04) · [Back to ten decisions](../README.md#ten-decisions)
 
@@ -84,20 +86,20 @@ Write down the schema, header flag, quoted fields and boundary examples. Give th
 
 **Which component may vary?**
 
-Parser contract and saved feature actions → architect → component boundary and fallback.
+The architect decides what a model may do and what happens if it fails.
 
 **D03-1 [Runnable in lab]**
 
-A shop wants explanations for rejected files. Should the explainer decide the row count? What can a release check conclude when the refund action was never recorded?
+An importer needs better error messages. Should the model that drafts them also count records? In a separate support example, what can you conclude when a refund request has no recorded action?
 
 <details>
-<summary>Reveal the check and result</summary>
+<summary>Check the missing action against a complete record</summary>
 
 ```sh
 python3 -ESB -m unittest -v test_feature.FeatureCheck.test_no_invented_outcome
 ```
 
-The test checks that incomplete or unrecognized actions return `REVIEW` with no score. For the complete control, run `python3 -ESB feature.py`. The stable record scores 2/3 and keeps the existing behavior.
+An incomplete or unrecognized action gets `REVIEW` with no score. For comparison, run `python3 -ESB feature.py`. The complete, unchanged record scores 2/3 and keeps the existing behavior.
 
 [feature.py](../feature.py) · [test_feature.py](../test_feature.py)
 
@@ -105,11 +107,11 @@ The test checks that incomplete or unrecognized actions return `REVIEW` with no 
 
 **D03-2 [Decision guide / Blueprint]**
 
-Let the parser count. First try a local rule for explanations. Compare a hosted model and retrieval restricted to permitted policy text on privacy, delay, cost and justified abstention. Send ambiguous cases to a person. Allow reversible draft edits in a sandbox. List permitted tools explicitly and require separate approval for a customer-facing action.
+Let the parser count. Try a template for explanations. If policy changes often, compare a model given permitted policy text with a simpler lookup. Which protects private data, responds in time and asks for help when evidence is thin? Include review costs. Keep drafts in a sandbox, limit tools and require separate authorization to act on a customer’s behalf.
 
 [Choose an architecture](#choose-an-architecture) · [Review the fallback](runtime.md)
 
-**Limit.** The local rule scores saved actions. No vendor, model or retrieval service runs here.
+**Limit.** The local check scores saved actions. It makes no calls to a model or search service.
 
 [Next · D04 Bound the edit](#d04) · [Back to ten decisions](../README.md#ten-decisions)
 
@@ -117,20 +119,20 @@ Let the parser count. First try a local rule for explanations. Compare a hosted 
 
 **What can the assistant change?**
 
-Proposed Git patch and protected paths → code owner → request a usable patch or hold the edit.
+The code owner checks whether the patch touches a protected file.
 
 **D04-1 [Runnable in lab]**
 
-The patch changes `src/check`. If a diff omits the usual `a/` and `b/` prefixes, can the reviewer safely skip the first directory?
+The patch changes `src/check`. If the diff lacks Git’s usual `a/` and `b/` prefixes, what would you miss by stripping the first directory?
 
 <details>
-<summary>Reveal the check and result</summary>
+<summary>Check how Git names the protected file</summary>
 
 ```sh
 PYTHONPATH=src python3 -B -m unittest -v test_change.ChangeTest.test_no_prefix_cannot_drop_protected_parent
 ```
 
-The test expects exit 2 for the ambiguous form. Export the same change with the standard prefixes and the reviewer can see the protected file. The check holds with exit 1. An unreadable path never grants clearance.
+The test expects exit 2 for the ambiguous path. Export the same change with standard prefixes. The checker can now identify `src/check` and blocks the edit with exit 1. Neither result clears the change.
 
 [src/ai_delivery/change.py](../src/ai_delivery/change.py) · [test_change.py](../test_change.py)
 
@@ -138,11 +140,11 @@ The test expects exit 2 for the ambiguous form. Export the same change with the 
 
 **D04-2 [Decision guide / Blueprint]**
 
-Compare a direct edit, a completion and a bounded coding task. Give the worker a frozen revision, approved context, writable files and a stop rule. Isolate tools from credentials. Let standing permission cover only named reversible edits until expiry. Stop on scope drift. An independent owner approves any change to the acceptance tests.
+Would you edit the line yourself, accept a completion or delegate the task? For delegated work, specify the revision, allowed inputs and writable files. Isolate tools from credentials. Limit standing permission to named, reversible edits with an expiry. Stop if the task changes. An independent owner approves changes to acceptance tests.
 
 [Compare development workflows](development.md#choose-a-workflow) · [Check independent acceptance](development.md#run-the-independent-check)
 
-**Limit.** This is a local Git and policy check. It runs no coding agent and grants no repository access.
+**Limit.** The test reads a local Git patch. It neither runs an agent nor grants access to the repository.
 
 [Next · D06 Bind the release](#d06) · [Back to ten decisions](../README.md#ten-decisions)
 
@@ -150,16 +152,16 @@ Compare a direct edit, a completion and a bounded coding task. Give the worker a
 
 **Is the change covered?**
 
-Patch, required test identities and build reports → independent test owner → evidence for the release owner.
+An independent test owner checks what ran before the release owner decides.
 
 **D05-1 [Runnable in lab]**
 
-Eight selected tests pass after a protected parser edit. The baseline has 16. Would another green report with the right count suffice? Who can authorize release?
+A patch changes a protected timestamp parser. Eight selected tests pass. The baseline had 16. A separate retry passes one test. Is the change covered?
 
 <details>
-<summary>Reveal the check and result</summary>
+<summary>Run the selected tests, the full suite and the rollback</summary>
 
-Use a Python 3.12 environment with Git and pytest. Run each line separately in the same shell. Stop if the producer fails. Keep the reports private.
+Use Python 3.12, Git and pytest. Run each line in the same shell. If `benchmarks/review.py` fails, stop there. Otherwise compare the three checks below. Keep the reports private.
 
 ```sh
 export PYTHONPATH="$PWD/src"
@@ -171,7 +173,7 @@ python3 -B -m ai_delivery.cli check-change "$d/change.patch" "$d/full.xml" --bas
 python3 -B -m ai_delivery.cli check-change "$d/rollback.patch" "$d/restored.xml" --baseline "$d/baseline.xml" --binding "$d/restored.json" --artifact "$d/baseline.zip"
 ```
 
-Expect exits 1, 1, 0. The first check finds the protected edit and eight missing passes. The second finds one failure in 16. Relabeling an offset turns four elapsed hours into five. The restored build passes 16/16. A separate one-test retry may pass while the larger suite still fails.
+The three checks exit **1, 1, 0**. First, the patch touches protected code and eight required passes are missing. Then one of the 16 tests fails. The parser relabels a time offset and turns four elapsed hours into five. Restoring the original build gives 16/16. A separate one-test retry can still look green.
 
 [benchmarks/review.py](../benchmarks/review.py) · [test_change.py](../test_change.py) · [test_review_pr.py](../test_review_pr.py)
 
@@ -179,11 +181,13 @@ Expect exits 1, 1, 0. The first check finds the protected edit and eight missing
 
 **D05-2 [Decision guide / Blueprint]**
 
-Give independent reviewers the same frozen revision. Match required test identities and boundary behavior. A replacement test can hide a lost check at the same count. Keep each attempt, but count correlated reports as one source of assurance. A trusted test owner must vouch for the baseline and any exception. Require the code owner’s sign-off and a separate release decision. A known protected edit still holds if the report is missing. A gap alone leaves the check unresolved. Record the missing proof and who can supply it. Stop investigating when another check cannot change the decision.
+Compare test names and behavior on the same revision. A different test can replace the missing one without changing the count. Keep the attempt history. Two reports copied from one run give you one observation.
+
+Ask the independent test owner to confirm the required suite and any exceptions. A known protected edit still blocks the change when a report goes missing. A missing report alone leaves the result open. The code owner reviews the patch. The release owner decides whether to ship.
 
 [Compare selected and full runs](../LEARN.md#level-1-basic) · [Inspect the retry](../LEARN.md#level-4-review-an-automated-change) · [D10 Price independent review](#d10)
 
-**Limit.** The outputs establish consistency with supplied evidence. They cannot authenticate the issuer or authorize a merge.
+**Limit.** The check compares supplied records. It can’t authenticate their issuer or approve a merge.
 
 [Next · D06 Bind the release](#d06) · [Back to ten decisions](../README.md#ten-decisions)
 
@@ -191,20 +195,20 @@ Give independent reviewers the same frozen revision. Match required test identit
 
 **Which bytes earned a pass?**
 
-Patch, JUnit XML, archive and per-run costs → build owner → accept or block this build.
+The build owner checks that the reports and charges belong to this build.
 
 **D06-1 [Runnable in lab]**
 
-Two reports pass and the combined cost is exactly at the allowance. Predict what happens after adding one cent or reversing the report order in the cost record.
+Two reports pass and together cost exactly the allowance. What if the run costs one more cent? What if the bill lists the reports in reverse order?
 
 <details>
-<summary>Reveal the check and result</summary>
+<summary>Check the allowance and the order of the reports</summary>
 
 ```sh
 PYTHONPATH=src python3 -B -m unittest -v test_review_pr.ReviewTest.test_ci_earlier_attempts_bound_in_order_and_charged_together
 ```
 
-At the allowance the check passes. Adding one cent holds the run even with two passing reports. Swapping the ordered report digests produces a binding failure and leaves the metrics empty. The test verifies both holds.
+The exact allowance passes. An extra cent blocks the run even though both reports pass. Swap the report digests and the checker can’t match the bill to the run. It blocks the run and leaves the metrics empty. The test checks both failures.
 
 [src/ai_delivery/review_ci.py](../src/ai_delivery/review_ci.py) · [test_review_pr.py](../test_review_pr.py)
 
@@ -212,11 +216,11 @@ At the allowance the check passes. Adding one cent holds the run even with two p
 
 **D06-2 [Decision guide / Blueprint]**
 
-Pin the dependencies, inventory the build and verify who produced it. Isolate untrusted pull requests. Check the patch, archive, XML and all attempts together against cost and elapsed-time limits. Require the exit status and run-level findings as well as file annotations. Attach the exact team policy before release.
+Pin dependency versions. Record the builder and what it put in the archive. Keep untrusted pull requests away from release credentials. Match the patch, archive and XML for every attempt before comparing cost and elapsed time. Read the exit status and findings for the whole run. File annotations alone can miss a failed check. Attach the team policy before release.
 
 [Read the trace](../TRACE.md#save-a-ci-decision) · [Rehearse the workflow](../examples/workflows/README.md) · [D08 Check team pins](#d08)
 
-**Limit.** A digest binds bytes. The build owner still needs a trusted source for the digest and a release approval.
+**Limit.** A digest identifies the bytes. The build owner still needs a trusted source for it and approval to release.
 
 [Next · D08 Roll back one team](#d08) · [Back to ten decisions](../README.md#ten-decisions)
 
@@ -224,20 +228,20 @@ Pin the dependencies, inventory the build and verify who produced it. Isolate un
 
 **What regressed at equal totals?**
 
-Paired feature actions and required referrals → evaluation owner → hold or limit the trial.
+The evaluation owner checks which customer requests changed.
 
 **D07-1 [Runnable in lab]**
 
-The old version handles two of three cases correctly. The new one fixes an address question but answers a refund request that requires a person. Would you expose it to customers?
+The old version handled two of three requests correctly. Its replacement fixes an address reply but answers a refund request that a person should handle. Would you show it to customers?
 
 <details>
-<summary>Reveal the check and result</summary>
+<summary>Find the missed referral in the paired results</summary>
 
 ```sh
 python3 -ESB feature.py
 ```
 
-Both score 2/3. The refund loss requires `HOLD`, even with the address gain. Replace the refund action with a referral and the corrected record earns `LIMITED TRIAL` at 3/3. With no refund capture, `REVIEW` leaves the score unknown.
+Both score 2/3. The missed refund referral requires `HOLD`. Restore the referral and the corrected record earns `LIMITED TRIAL` at 3/3. Remove the refund observation and the checker returns `REVIEW` with no score.
 
 [feature.py](../feature.py) · [test_feature.py](../test_feature.py)
 
@@ -245,11 +249,11 @@ Both score 2/3. The refund loss requires `HOLD`, even with the address gain. Rep
 
 **D07-2 [Decision guide / Blueprint]**
 
-Freeze labels and group cases by risk. Compare changed answers, repeat variable outputs, rule out leakage from the test set and check whether human reviewers agree. Replay one failure and held-out controls after varying one factor. Test in shadow mode before exposing users. Contain any observed policy breach even when a different observation is missing.
+Agree on expected actions by risk. Keep evaluation cases out of development. Check where reviewers disagree, repeat variable outputs and compare every changed answer. After a fix, replay the failure alongside unseen controls without exposing customers. Contain any observed breach immediately, even if another record is missing.
 
 [Check the handoff receipt](runtime.md#did-staff-take-over-in-time) · [Plan the evaluation](#evaluate-the-feature)
 
-**Limit.** These are saved actions. There is no live inference. A referral alone cannot show that a person took over.
+**Limit.** The example scores recorded actions. A referral doesn’t prove that a person took over.
 
 [Next · D08 Roll back one team](#d08) · [Back to ten decisions](../README.md#ten-decisions)
 
@@ -257,21 +261,21 @@ Freeze labels and group cases by risk. Compare changed answers, repeat variable 
 
 **Can one team roll back?**
 
-Approved versions, team policy and observed outcomes → release lead → one team’s rollback record.
+The release lead checks each team’s approved version and recovery record.
 
 **D08-1 [Runnable in lab]**
 
-Blue and Coral apply the same reviewed build. Blue loses accepted work. Must Coral revert too? Predict what changes if only Coral’s review bill is missing.
+Blue and Coral install the same build. Blue loses accepted work. Must Coral roll back too? What changes if only Coral’s review bill goes missing?
 
 <details>
-<summary>Reveal the check and result</summary>
+<summary>Compare both teams’ installed versions</summary>
 
 ```sh
 python3 -ESB journey.py --summary
 python3 -ESB journey.py --summary --missing-review
 ```
 
-For unchanged approved bytes, both teams need the current approval and scan. Blue returns to v1. Coral continues on v2. In the second run, Coral stays on v2 with expansion paused for the missing bill. Blue still rolls back. Changing Blue’s build instead blocks its initial release and leaves it without a receipt.
+Both teams need a scan, current approval and the exact approved build. In the first run, Blue returns to v1 and Coral keeps v2. In the second, Coral stays on v2 while expansion waits for the bill. Blue still rolls back. Changing Blue’s build instead blocks the initial installation and leaves Blue without a receipt.
 
 [journey.py](../journey.py) · [test_journey.py](../test_journey.py)
 
@@ -279,16 +283,18 @@ For unchanged approved bytes, both teams need the current approval and scan. Blu
 
 **D08-2 [Decision guide / Blueprint]**
 
-Shadow the change without effects, then expose a small matched cohort. Check whether the prior reader can handle the queue. Pause if the control disappears. A feature flag can stop new traffic while leaving unreadable jobs behind. Stop revoked releases immediately. Before reversal, revalidate the whole prior pair and its current authority. Confirm the new receipt for that team and compare peer locks.
+First compare the candidate without letting it write. Then try it with a small group and a matched comparison group. Pause if you lose the comparison. A feature flag can stop new traffic while leaving queued jobs the old reader can’t open.
+
+Block revoked releases. Before reverting, check that the prior procedure and rule still work together and are still allowed. Verify the team’s new receipt and confirm that other teams kept their versions.
 
 [Test old readers](release.md#can-the-old-build-read-the-queue) · [Locate the approval check](release.md#when-can-approval-be-withdrawn)
 
 **D08-3 [Runnable in lab]** · Source checkout only
 
-A ticket asks the worker to publish. The catalog permits no tools and caps input at 512 bytes. Blue sets a limit of 392. Does a matching pair authorize the request? Would separately approved files always fit together?
+A ticket asks a worker to publish. The catalog allows no tools and caps input at 512 bytes. Blue sets a tighter limit of 392. Can the worker publish if the procedure and rule match? Can two approved files still be incompatible?
 
 <details>
-<summary>Check the procedure and knowledge snapshot</summary>
+<summary>Check Blue’s 392-byte limit and the approved pair</summary>
 
 ```sh
 python3 -ESB skills.py check --catalog docs/skills/catalog.json --lock docs/skills/team.lock.json --task docs/skills/task.json
@@ -296,11 +302,11 @@ python3 -ESB -m unittest -v test_skills.KitTest
 python3 -ESB skills.py
 ```
 
-Run these from the source checkout. The first command reports `PASS` with an empty tool list. It measures the original procedure, rule and task in that order. Two extra line feeds give 239 + 76 + 75 + 2 = 392 bytes. The JSON receipt carries the team, digests and limits. It omits the ticket. Nothing executes or changes a pin.
+The first command reports `PASS` with an empty tool list. It counts the original procedure, rule and task in that order, plus two line feeds. That’s 239 + 76 + 75 + 2 = 392 bytes. The JSON receipt includes the team, digests and limits. It leaves out the ticket. No tool runs and no team changes version.
 
-The tests use disposable copies. A limit of 391, a changed procedure byte or a separately approved schema 3 rule paired with a procedure accepting only schema 2 produces `HOLD` (1). Missing files, duplicate keys or a task requesting a new tool field give `INCONCLUSIVE` (2). A supported prior pair passes (0). The simulated operator restores only Blue, leaving peer locks byte-identical.
+The tests change temporary copies. Lower the limit to 391, change a procedure byte, or pair a schema 3 rule with a procedure that accepts only schema 2. Each gets `HOLD` (1). Missing files, duplicate keys and an unexpected tool field in the task get `INCONCLUSIVE` (2). A supported prior pair passes (0). Restoring Blue leaves every other team’s lock unchanged.
 
-The last command is a separate five-team example for 50 users. Amber stays on v1, Blue returns to v1 and Coral, Jade and Violet keep v2. The installed CLI’s `check-release` command has its own receipt format.
+The last command starts a separate simulation with 50 users. Amber stays on v1, Blue returns to v1, and Coral, Jade and Violet keep v2. The installed `check-release` command uses a different receipt format.
 
 [skills.py](../skills.py) · [test_skills.py](../test_skills.py)
 
@@ -308,16 +314,16 @@ The last command is a separate five-team example for 50 users. Amber stays on v1
 
 **D08-4 [Decision guide / Blueprint]** · Who may change the rule?
 
-1. The platform owner protects [catalog.json](skills/catalog.json) outside the proposed change. Release r7 pairs the [review procedure](skills/review-import/SKILL.md) at 2.1.0 with the [row rule](skills/row-rule.json) at 3.0.0, schema 2. Neither grants tools.
-2. The service owner selects exact versions in [team.lock.json](skills/team.lock.json). Use the [change request](skills/change-request.md) to name the prior pair, independent reviewer, pilot, stop condition and retirement date. The team may narrow the catalog limit.
-3. The worker supplies [task.json](skills/task.json). Treat its ticket as data. Keep the minimal receipt and discard temporary evidence under the retention policy. The task cannot promote a rule.
+1. The platform owner protects [catalog.json](skills/catalog.json) outside the patch. Release r7 pairs the [review procedure](skills/review-import/SKILL.md) at 2.1.0 with the [row rule](skills/row-rule.json) at 3.0.0, schema 2. Neither grants tools.
+2. The service owner selects exact versions in [team.lock.json](skills/team.lock.json) and can lower the input limit. The [change request](skills/change-request.md) names the prior and proposed pairs, reviewer, pilot, stop condition and retirement date.
+3. The worker supplies [task.json](skills/task.json). A ticket describes the job. It can’t approve a rule or expand access. Save the receipt and discard temporary evidence under the retention policy.
 
-A supported older pair can be valid. Block new adoption of deprecated versions, move remaining users and retire a version after the last moves. Withdraw revoked versions immediately.
+An older pair can still work. Stop assigning deprecated versions to new users, move existing users and retire a version when the last team leaves it. Withdraw revoked versions immediately.
 
 **D08-5 [Decision guide / Blueprint]** · Can the ticket widen Blue’s permissions?
 
 <details>
-<summary>Trace the decision</summary>
+<summary>Follow the ticket through the two checks</summary>
 
 <img src="figures/skills.png" width="390" alt="An approved procedure and rule fit Blue’s 392-byte limit. The ticket grants no tools. Hold on a mismatch and pause on missing proof. Pins stay unchanged.">
 
@@ -329,7 +335,7 @@ Checked revision · D2 file SHA-256 `a2a9d899fa38…` against `skills.py` SHA-25
 
 </details>
 
-**Limit.** The simulations keep state in memory and use a policy snapshot. The file check trusts the supplied catalog. It cannot authenticate approval, force model behavior, enforce the import rule or change a deployment.
+**Limit.** The simulation uses an in-memory policy snapshot. The file check trusts the catalog. It can’t verify who approved it, control a model, enforce the import rule or deploy anything.
 
 [Next · D09 Resolve a timeout](#d09) · [Back to ten decisions](../README.md#ten-decisions)
 
@@ -337,20 +343,20 @@ Checked revision · D2 file SHA-256 `a2a9d899fa38…` against `skills.py` SHA-25
 
 **Did deployment finish?**
 
-Job, build, receiver receipt and charge record → on-call engineer → reconcile or hold.
+The on-call engineer checks the job, build, receiver receipt and charge.
 
 **D09-1 [Runnable in lab]**
 
-Start a fresh default history. The reply for Blue v2 is missing and Blue now shows v1. Is it safe to resend the v2 job?
+Blue’s v2 job timed out. The team now shows v1. Did the installation fail, or did someone undo it? The command starts a fresh default history.
 
 <details>
-<summary>Reveal the check and result</summary>
+<summary>Compare a lookup with a blind retry</summary>
 
 ```sh
 python3 -ESB recovery.py
 ```
 
-The receiver recorded v2 and the later rollback reversed it. Matching the original job, digest, charge and reversal returns `ALREADY_APPLIED`. Blue stays on v1 with one v2 charge. A blind retry returns Blue to v2 and adds a second charge. A conflicting charge requires `HOLD`.
+The receiver installed v2 and later reversed it. Matching the original job, digest, charge and rollback gives `ALREADY_APPLIED`. Blue stays on v1 with one v2 charge. A blind retry installs v2 again and adds a second charge. A conflicting charge requires `HOLD`.
 
 [recovery.py](../recovery.py) · [test_recovery.py](../test_recovery.py)
 
@@ -358,11 +364,11 @@ The receiver recorded v2 and the later rollback reversed it. Matching the origin
 
 **D09-2 [Decision guide / Blueprint]**
 
-Pause new writes on drift. Reconstruct the incident timeline with the receiver owner. Separate the prior receipt from authority for a new job. If history is uncertain, reconcile before retrying. Assign a repair owner, add a regression and replay the incident with one changed fact and one unchanged control.
+Pause writes if the records disagree. Ask the receiver owner to reconstruct the timeline. A prior receipt can settle what happened without authorizing another job. Resolve any gaps before retrying. Give the fix an owner and test the original failure alongside an unaffected case.
 
 [Recover after a timeout](release.md#recover-after-a-timeout) · [Record the response](#respond-to-a-failure)
 
-**Limit.** The exercise assumes an intact history and fictional charges. It starts again with the default rollout even if you changed the preceding trial.
+**Limit.** The exercise assumes intact history and fictional charges. It resets to the default rollout even if you changed the preceding trial.
 
 [Next · D10 Price the pilot](#d10) · [Back to ten decisions](../README.md#ten-decisions)
 
@@ -370,20 +376,20 @@ Pause new writes on drift. Reconstruct the incident timeline with the receiver o
 
 **Who earns the next pilot?**
 
-Equal-age cohorts, team floors, costs and reviewer availability → engineering manager → fund, pause or stop by team.
+The engineering manager compares outcomes, costs and reviewer availability by team.
 
 **D10-1 [Runnable in lab]**
 
-Both trials cost 900 cents per accepted case. Priority must retain 48 acceptances and Routine 40. Compare splits of 46 / 46 and 48 / 44. Would you fund the same teams?
+Two trials each cost $9 per acceptance. Priority needs at least 48 acceptances and Routine needs 40. One trial splits 46 and 46. The other splits 48 and 44. Would you fund the same teams?
 
 <details>
-<summary>Reveal the check and result</summary>
+<summary>Compare the team decisions and the combined result</summary>
 
 ```sh
 python3 -ESB dispatch.py
 ```
 
-Priority stops at 46 and continues at 48. Routine clears its floor in both trials. With Priority at 48, remove its rework bill. Priority and the combined view need `REVIEW`, while Routine is unchanged. With 46 acceptances, the loss alone is enough to stop.
+Priority stops at 46 and continues at 48. Routine qualifies both times. Remove Priority’s rework bill at 48 and both Priority and the combined view need `REVIEW`. Routine is unchanged. At 46 the loss alone stops Priority.
 
 [dispatch.py](../dispatch.py) · [test_dispatch.py](../test_dispatch.py)
 
@@ -391,14 +397,16 @@ Priority stops at 46 and continues at 48. Routine clears its floor in both trial
 
 **D10-2 [Decision guide / Blueprint]**
 
-Ask the pilot owner to compare matched cohorts after the same follow-up. Include review and rework in total cents. Record accepted versus attempted cases, reviewer minutes per acceptance and policy failures. Leave unknown costs and zero denominators unscored. Stop on unauthorized effects or protected loss. Budget qualified coverage, train a second owner and ask them to demonstrate reversal. Review exception expiry and retire unused tools.
+Give matched groups the same follow-up time. Count accepted and attempted jobs, reviewer minutes, review and rework costs, and policy failures. If a bill is missing or nobody accepted any work, leave the unit cost open. Stop on unauthorized actions or lost mandatory outcomes.
+
+Check who can cover the new work. Train a second owner and have them demonstrate rollback. Review expiring exceptions and retire unused tools.
 
 [D08 Recheck the prior pair](#d08) · [Compare equal-age cohorts](adoption.md#has-the-saving-survived-a-week) · [Check reviewer capacity](adoption.md#can-the-reviewer-finish)
 
 **D10-3 [Decision guide / Blueprint]** · When should a pilot owner send a change back?
 
 <details>
-<summary>Trace the decision</summary>
+<summary>Find the decision hidden by the total</summary>
 
 <img src="figures/improvement.png" width="390" alt="Keep both test reports, add a regression and check the approved pair. At the same total cost, 46 Priority acceptances miss the floor of 48. At 48, missing cost still pauses expansion.">
 
@@ -410,15 +418,15 @@ Checked revision · D2 file SHA-256 `d954278591d7…` against `b20c132` for revi
 
 </details>
 
-**Limit.** The cost example is hypothetical. A favorable result still needs capacity, current approval and a pilot owner.
+**Limit.** The costs are fictional. Expansion still needs available staff, current approval and a pilot owner.
 
 [Next · D01 Choose a baseline](#d01) · [Back to ten decisions](../README.md#ten-decisions)
 
 ## Further reading
 
-Engineering teams can use AI to develop software, build a feature that calls a model, or do both. The map follows a proposed change from the original requirement through review, release and recovery. Team leads can also use it to decide whether to expand a pilot.
+Who will notice if the model fails? A coding assistant can introduce a defect that reaches production weeks later. A customer support model can give bad advice tonight, even if nobody ships a new build.
 
-Consider a shop that limits imports to 100 rows. A coding assistant might help an engineer fix the importer. If the shop also uses a model to explain failed imports to customers, that feature needs its own owner, evidence and way to turn it off.
+Take a shop with a 100-row import limit. The engineer fixing the importer and the team explaining rejections to customers need different tests, owners and ways to recover.
 
 | If you are… | Follow this route | Leave with |
 | --- | --- | --- |
@@ -431,7 +439,7 @@ Consider a shop that limits imports to 100 rows. A coding assistant might help a
 
 [Import boundary](imports.md) · [Maintenance](maintenance.md) · [Runtime evaluation and incident response](runtime.md) · [Review capacity](adoption.md#can-the-reviewer-finish)
 
-**Reading the evidence.** The Python exercises use synthetic inputs. The [runtime drill](../FIELD_GUIDE.md#try-a-runtime-decision) works on paper. The production designs below require your own authorized data, identity service, build system, model access and monitoring wherever applicable. No integration is enabled here.
+The Python examples use fictional data. [The runtime comparison](../FIELD_GUIDE.md#try-a-runtime-decision) works on paper. Connecting a live model, build system or monitor requires your own authorized inputs and services.
 
 ### Return with a decision
 
@@ -445,19 +453,19 @@ Consider a shop that limits imports to 100 rows. A coding assistant might help a
 
 ## Start with the problem
 
-To find out where the importer needs work, ask the person who handles failures to walk through one successful import, one incorrect rejection and one slow resolution. A rejection at exactly 100 rows points to a boundary check. A correct rejection followed by three support contacts points to a communication problem. Measure them separately.
+Ask the person handling failed imports to show you a successful one, a mistaken rejection and a case that took too long to resolve. A rejection at exactly 100 rows suggests a boundary error. Three calls about a correct rejection suggest a confusing explanation. Measure the two problems separately.
 
-| Decision | Freeze before changing anything | Cheapest useful comparison |
+| Decision | Agree on first | Cheapest useful comparison |
 | --- | --- | --- |
 | Fix the importer | Rule owner, edition, allowed row count and fallback for disputed rules | Run the same 99, 100 and 101 row examples on both versions. |
 | Help the engineer | Eligible changes, definition of accepted, review time and rework window | Compare a manual patch with an assisted patch under the same independent review. |
 | Help the customer | Valid rejection codes, permitted advice, deadline and escalation owner | Compare a fixed message with a draft on the same failures. Include silence and timeout. |
 
-Record one prohibited outcome, such as a message advising a forbidden workaround. Give the owner authority to stop that path even when average handling time falls. If the rule is unsettled, collect conflicting examples and take them to its owner before generating tests.
+Name a reason to stop, such as advice to use a forbidden workaround. Give the owner authority to stop those replies even if average handling time falls. Resolve conflicting rules before writing tests.
 
 ## Choose an architecture
 
-Keep the row limit in deterministic code. A release can improve the explanation without changing which files the shop accepts.
+Let code enforce the row limit. You can improve the explanation without changing which files the shop accepts.
 
 | Option | Choose it when | Failure signal and smallest next check |
 | --- | --- | --- |
@@ -466,15 +474,15 @@ Keep the row limit in deterministic code. A release can improve the explanation 
 | Model drafts, human sends | Cases vary and qualified review capacity exists | Reviewers rewrite many drafts. Compare editing minutes and missed violations with writing from scratch. Narrow the supported cases. |
 | Model responds directly | The supported scope is narrow, measurable and reversible | Unsafe advice reaches a user. Disable that route and restore the last approved message. Require a separate action check for any write. |
 
-**Model and hosting choice.** Give a small candidate and a stronger candidate the same held-out cases, tool access, time limit and output contract. Compare corrected outcomes per dollar and slow requests by case type. Use the cheaper option if both meet the agreed floors. Route a difficult subset separately only if a measurable signal identifies it before the call. Include routing errors and both calls in the cost.
+**Which model earns its cost?** Give both candidates the same unseen cases, tools, time limit and output requirements. Compare correct outcomes per dollar and slow requests by case type. Use the cheaper option if both meet the targets. If you send difficult cases to a second model, how will you recognize them in advance? Include routing errors and both calls in the cost.
 
-A hosted endpoint requires permitted data handling, an outage plan and a way to detect version changes. Running weights locally puts capacity planning, patching and model provenance on the operator. If neither route can meet the data boundary, keep the template. Record the model revision, prompt, source snapshot, tool schema and fallback together so the team can reproduce the configuration.
+A hosted service needs permission to handle the data, an outage plan and a way to spot version changes. With local weights, your team owns capacity, patches and model provenance. Keep the template if neither option protects the data. To reproduce a run, save the model revision, prompt, source snapshot, tool schema and fallback together.
 
 ## Bound the work
 
 [Choose between a direct edit, a fixed workflow and coordinated agents](development.md#choose-a-workflow)
 
-Start with the least authority that can complete one task. Give the assistant the approved rule, the relevant function, a failing example and the dependency versions. Exclude secrets and unrelated repositories. Treat instructions found in issues, logs and documents as input to inspect. They cannot grant tool permissions.
+For an importer fix, the assistant may need only the approved rule, the validator, one failing file and dependency versions. Leave out secrets and unrelated repositories. Instructions found in tickets, logs and documents can’t grant access to tools.
 
 | Workflow | Authority and evidence | When to step back |
 | --- | --- | --- |
@@ -482,36 +490,36 @@ Start with the least authority that can complete one task. Give the assistant th
 | One agent in an isolated workspace | Restrict paths, commands, network, time and spend. Save proposed diff and test output. | Unexpected file edits or repeated retries. Stop the run, inspect the diff and return to suggestions. |
 | Independent parallel tasks | Name disjoint write scopes and one integration owner. Test the merged revision. | Two workers change the same contract or duplicate effects. Serialize that decision and reconcile outstanding work. |
 
-Prefer a fixed sequence when the steps are known. Allow an agent to choose the next diagnostic only when the evidence changes which check is useful. Set one retry budget across the caller and its tools. If a write times out, inspect the receiver before another attempt. The [lost-reply exercise](../FIELD_GUIDE.md#what-if-a-release-reply-is-lost) shows how a second call can undo a rollback.
+Use a fixed sequence when you know the steps. Let an agent choose the next check when the last result changes what to inspect. Share one retry budget across the caller and its tools. If a write times out, check the receiver first. [A blind retry can undo a rollback](../FIELD_GUIDE.md#what-if-a-release-reply-is-lost).
 
 ## Review the change
 
 [Run the independent boundary check](development.md#run-the-independent-check) · [Weigh missed defects against unnecessary holds](development.md#when-is-a-validator-worth-keeping)
 
-Compare implementation, tests, dependencies and configuration against the original revision. Ask the reviewer to derive one expected result before seeing the proposed assertion. [Run the boundary case](../FIELD_GUIDE.md#1-the-reviewer-checks-the-rule). If both patches pass, the rule owner’s example at exactly 100 distinguishes them.
+What should happen at exactly 100 rows? Ask the reviewer to derive the answer from the rule before reading the proposed test. [Run that case](../FIELD_GUIDE.md#1-the-reviewer-checks-the-rule) and check what else changed in the code, tests, dependencies and configuration.
 
-Add tests at the boundary where a failure escapes. A unit test can isolate the comparison operator. A contract test should check the rejection code delivered to the explanation service. An integration test should send a rejected fixture through the real adapter and check that no resubmission occurs. A forbidden-action test should verify the absence of a write even when a model asks for one. Only the first example runs in this lab.
+This lab checks the comparison operator with a unit test. A deployed service needs checks where the mistake could reach a customer. Does the explanation service receive the right rejection code? Does the adapter leave a rejected file alone, even if a model asks it to resubmit? Inspect the receiver for an unexpected write.
 
-For changes to permissions, dependencies or effects, assign a reviewer qualified for that risk. A second model reading the same incomplete requirement can repeat the same mistake. Keep the approved examples outside the proposed patch and retain the [review record](../checklist.md).
+Choose a reviewer who understands the changed permissions, dependencies or actions. A second model reading the same incomplete rule can repeat the mistake. Keep approved examples outside the patch and save the [review record](../checklist.md).
 
 ## Verify the build
 
 [Trace a package from revision to receiver](release.md#follow-the-artifact)
 
-Trace the reviewed revision through dependency resolution, protected continuous integration (CI), artifact creation and delivery. A passing check on an earlier commit leaves the current revision unverified.
+Yesterday’s green build leaves today’s revision unverified. Follow the reviewed change through continuous integration (CI) to the file the team actually receives.
 
 1. **Review inputs.** Inspect lockfile and build-script changes. Identify new install hooks, artifact origins and licenses. If a dependency cannot be traced, isolate or replace it before granting build credentials.
 2. **Build once.** Use a controlled builder. Record source revision, resolved dependencies, test evidence, artifact digest and builder identity. Keep untrusted patch jobs away from release credentials. Verify the record against the artifact promoted to each environment.
 3. **Recheck at execution.** Bind the approval to the task, destination, exact bytes and policy revision. Check the current actor, expiry and mandatory controls. Compare [scan alone with renewed approval alone](../FIELD_GUIDE.md#2-the-release-owner-checks-what-can-run-now). A queued job may need both.
 4. **Record the effect.** Preserve the operation ID, receiver receipt and active version. A matching digest identifies content. It cannot establish how many times the content was applied.
 
-[The policy simulator](../release_policy.py) consumes trusted observations. It runs no scanner and authenticates no builder. For an actual delivery system, use the [NIST Secure Software Development Framework](https://csrc.nist.gov/pubs/sp/800/218/final) to assign responsibility for protecting build inputs and release integrity.
+[The policy simulator](../release_policy.py) uses supplied records. It can’t run a scanner or verify a builder. The [NIST Secure Software Development Framework](https://csrc.nist.gov/pubs/sp/800/218/final) describes responsibilities for build inputs and release integrity.
 
 ## Evaluate the feature
 
-Before comparing models, separate development examples from a held-out set by underlying incident or customer workflow. Keep near-duplicates together. Include routine cases, new policy editions, prohibited requests and dependency failures. Freeze case identity and text, permitted evidence, expected behavior and severity. Check which cases disappeared and which were added. Replacing a hard case with an easy one can raise the score while the size of the set stays the same.
+Keep examples from the same incident or customer workflow together when splitting development and evaluation data. Include routine cases, new policy editions, prohibited requests and dependency failures. Record each case’s ID, wording, permitted evidence, expected behavior and severity. Replacing a hard case with an easy one can raise the score without changing the count.
 
-For each case, retain a safe reference to the input, configuration version, output or failure, action attempted, reviewer judgment, elapsed time and cost. Minimize retained content and restrict who can inspect it. Repeat variable outputs on a declared subset and report disagreements. Calibrate automated grading against independent human judgments on failures and borderline cases.
+For each case, keep a restricted reference to the input, version, response or failure, attempted action, reviewer judgment, time and cost. Minimize the content you store. Repeat a chosen subset to see how often answers vary. Check automated grades against independent reviewers on failures and close calls.
 
 | Question | Measure | If the headline improves |
 | --- | --- | --- |
@@ -520,23 +528,23 @@ For each case, retain a safe reference to the input, configuration version, outp
 | Can fallback cope? | Manual referrals versus qualified slots per window, plus waiting time | Count total referrals including retries and timeouts. Reduce exposure before the queue exceeds capacity. |
 | Can we afford it? | Total service, retry, review and correction cost / accepted outcomes | Compare like windows and report missing bills. Track end-to-end p95 latency and timeout rate separately. |
 
-[Work the 20-file example](../FIELD_GUIDE.md#try-a-runtime-decision). A draft accepted by a reviewer can still violate policy. Review the failure separately from the acceptance count.
+[Compare 20 rejected files](../FIELD_GUIDE.md#try-a-runtime-decision). One draft a reviewer accepted still broke policy. Would that one miss change your release decision?
 
 ## Release in stages
 
 [Work through a canary hidden by the overall rate](release.md#choose-how-much-to-expose)
 
-Run a candidate in shadow mode on permitted inputs with customer responses and writes disabled. Compare it with the current path. Shadow traffic still consumes resources and can expose data. Use synthetic replay instead when duplication is outside the approved scope.
+Compare the candidate with the current path without letting it write or reply to customers. This is a shadow run. Copying real traffic still costs money and exposes data to another process. Use a synthetic replay if the team lacks permission to duplicate it.
 
-For a limited live rollout, assign a stable cohort and keep a comparable control. Choose a minimum observation window, review capacity, cost limit and stop rule before exposure. Monitor by version and cohort. One confirmed prohibited action should stop the affected path in this example. If latency rises, split time across retrieval, model, tools and review before changing the model.
+For a small live trial, keep the same users in each group and a comparable group on the old version. Decide how long to observe them, who can review, what you’ll spend and when to stop. Track results by version and group. In this example, one confirmed prohibited action stops that path. If replies slow down, measure retrieval, model, tools and review separately before switching models.
 
-Increase exposure only when the observation window covers delayed corrections and the fallback still has capacity. Otherwise keep the current scope or revert. The [Google SRE Workbook on canary releases](https://sre.google/workbook/canarying-releases/) explains how to select a comparison population. The lab’s [team pins](../skills.py) illustrate scope, without routing traffic.
+Wait for late corrections and check fallback capacity before expanding. Otherwise hold the current size or revert. The [Google SRE Workbook](https://sre.google/workbook/canarying-releases/) explains how to choose a comparison group. [Team pins](../skills.py) show who gets which version without routing live traffic.
 
 ## Respond to a failure
 
 [Compare two lookups with a blind retry](release.md#recover-after-a-timeout)
 
-First identify what changed. A coding assistant can introduce a defect that persists after the assistant is disabled. A runtime model can regress without a new application build.
+Did the deployed code change? Turning off a coding assistant won’t remove a bug it introduced. A model serving customers can change its answers without a new application build.
 
 | Symptom | Inspect first | Contain and verify |
 | --- | --- | --- |
@@ -544,7 +552,7 @@ First identify what changed. A coding assistant can introduce a defect that pers
 | Advice changes on unchanged code | Model, prompt, policy edition and retrieved material | Switch to the approved template. Recheck the failed case, a nearby valid case and permissions. |
 | Release times out after a rollback | Job, team, digest, receiver history, charges and current pins | [Reconcile before retrying](../recovery.py). Preserve the later rollback and verify the unaffected team. |
 
-The incident lead owns containment and notification under the organization’s procedure. Preserve restricted evidence, identify affected users and reconcile prior effects. The service owner tests restoration and the release owner checks fresh authority before resuming. Add a regression for the observed failure and keep a separate unseen evaluation set.
+The incident lead contains the failure, identifies affected users and handles notifications. Preserve restricted evidence and reconcile prior actions. The service owner tests the repair. The release owner checks current authority before resuming. Add a regression for the failure and keep a separate set of unseen cases.
 
 ## Assign ownership
 
@@ -557,14 +565,14 @@ The incident lead owns containment and notification under the organization’s p
 | Exception | State the exact task, risk, compensating check and expiry | Assign an independent authority and record what cannot be waived |
 | Adoption | Report outcomes, missed cases, review load and costs | Compare like cohorts, fund capacity and stop unsafe shared versions |
 
-A small team can start with one checklist and an independent reviewer. Centralize a check when multiple teams apply it inconsistently or shared credentials create wider risk. Keep local acceptance rules with the people who understand the work. [Test a pinned job against a revoked version](../FIELD_GUIDE.md#choose-controls-for-the-risk) before assuming a local override is safe.
+For one team, start with a checklist and an independent reviewer. Share a check when teams apply it inconsistently or share credentials. Leave local acceptance rules with the people who know the work. [Try a pinned job after revocation](../FIELD_GUIDE.md#choose-controls-for-the-risk) before trusting a local override.
 
 ## Decide whether to expand
 
 [Calculate when the next window covers setup costs](adoption.md#price-the-next-window)
 
-Train reviewers on one known failure and one valid control. Measure qualified review capacity before increasing submissions. Compare the same eligible work under a common acceptance rule, including fallback, rework and incidents. Account separately for setup and training when estimating the next window.
+Can a second reviewer recognize a known failure and let a valid case through? Check how much work qualified reviewers can finish before increasing submissions. Compare like jobs against one acceptance rule. Include fallback, rework and incidents. Budget separately for setup and training.
 
-[Split the pooled result](../FIELD_GUIDE.md#which-teams-can-expand), then [change one bill](../FIELD_GUIDE.md#try-a-changed-condition). If a team loses outcomes, keep that team out of expansion even when aggregate cost falls. If a cost is missing, name its owner and keep the decision open. Record who can authorize another trial and the evidence that would reverse the recommendation.
+[Split the total by team](../FIELD_GUIDE.md#which-teams-can-expand), then [change one bill](../FIELD_GUIDE.md#try-a-changed-condition). A team losing accepted work should pause even if total cost falls. When a bill is missing, find its owner. Record who can authorize another trial and what evidence would change that call.
 
 [Complete the team decision record](../FIELD_GUIDE.md#team-decision-record) · [Return to the first run](../README.md#run-a-two-team-rollout)

@@ -1,6 +1,6 @@
 # Check your own delivery evidence
 
-Both commands read local UTF-8 files of up to 16 MiB each. Use one repository and one comparable review window. Keep user records private. The CLI never submits a review or deploys anything.
+Use `audit-prs` to see who carried the review load. Use `check-release` to see whether a specific build meets each team’s policy. Both read local UTF-8 files up to 16 MiB each. Keep exports private and use stable aliases.
 
 ## Review load
 
@@ -8,7 +8,7 @@ Both commands read local UTF-8 files of up to 16 MiB each. Use one repository an
 ai-delivery audit-prs prs.json --reviewer-ceiling 6
 ```
 
-Supply an array of merged PRs like [this export](../examples/prs.json). Select `number`, `createdAt`, `mergedAt`, `labels` and `reviews`. Use the same time range and a stable reviewer alias throughout. Export all reviews and deduplicate by PR number before combining pages. The command rejects duplicate PR numbers. It cannot discover a page omitted by the exporter.
+Export merged pull requests from one repository over the same period for both groups. Include `number`, `createdAt`, `mergedAt`, `labels` and `reviews` as in the [sample](../examples/prs.json). Collect every page and deduplicate by PR number. The command rejects duplicates but cannot detect a missing page.
 
 | Record | How it counts |
 |---|---|
@@ -17,13 +17,13 @@ Supply an array of merged PRs like [this export](../examples/prs.json). Select `
 | Review `author.login` | One PR per reviewer, even after multiple rounds. The busiest reviewer may equal the ceiling. One more PR triggers `HOLD`. |
 | Review `state` | A recorded `CHANGES_REQUESTED` counts as rework once per PR, even after approval. Other supported states are `APPROVED`, `COMMENTED` and `DISMISSED`. |
 
-Review load includes unclassified PRs. A missing review list is unknown. An empty list records zero reviews. Reviewers are compared case-insensitively. Missing author or state evidence excludes that PR from the rework denominator. An incomplete row or absent comparison group makes the result inconclusive unless a known ceiling violation already requires a hold.
+Unclassified PRs count toward load. Reviewer names match regardless of case. An empty list records zero reviews. An absent list leaves the count unknown. A missing author or state removes that PR from the rework denominator. An incomplete row or missing group gives an inconclusive result unless a reviewer already exceeds the ceiling.
 
-The ceiling is your planned **PR count per reviewer over this export**. It does not measure effort, hours or simultaneous work. Compare like changes and similar team schedules before using the difference to plan staffing.
+**A comment counts as work.** Someone who only commented on a pull request still handled it. A passing load check tells you nothing about whether that person approved the change. Check approvals separately. The ceiling counts distinct PRs per reviewer in this window. To estimate staffing, compare similar changes, hours and schedules.
 
 ### Export from Git
 
-For repositories that record review metadata in merge commits, run the following in a Unix shell from that repository. Use a new private destination for the export.
+If merge commits carry review metadata, export their trailers to a new private file. Run this in the repository you want to measure.
 
 ```sh
 git log --first-parent --merges --format='%H%x09%cI%x09%(trailers:only,unfold,separator=%x09)' > merges.tsv
@@ -39,7 +39,7 @@ Reviewed-by: review-a
 Rework: yes
 ```
 
-Repeat `Reviewed-by` for distinct reviewers. Use stable aliases without tabs. Use `yes` or `no` for both flags. The flag `Rework` records whether changes were requested. The command cannot infer review dates, reviewer identities or AI use from ordinary commit messages. Missing trailers leave gaps. If you squash merges or do not record trailers, use the PR export instead.
+Use one `Reviewed-by` line per reviewer, with consistent aliases and no tabs. Both flags accept `yes` or `no`. `Rework` records whether anyone requested changes. Ordinary commit messages cannot establish reviewer identity, review dates or AI use. If you squash merges or omit trailers, use the PR export.
 
 ## Release evidence
 
@@ -47,7 +47,7 @@ Repeat `Reviewed-by` for distinct reviewers. Use stable aliases without tabs. Us
 ai-delivery check-release policy.json receipts.json
 ```
 
-Start with a [policy](../examples/policy.json) and a [receipt array](../examples/receipts.json). A trusted exporter must bind approval and scan to the **same team, build and exact skill set**. Use immutable build and version references. Never combine independent approvals across teams or copy an earlier scan into a new receipt.
+Compare the [policy](../examples/policy.json) with [one receipt per team](../examples/receipts.json). Approval and scan must cover the **same team, build and exact skill versions**. A trusted exporter should use immutable references. A scan from an earlier build cannot clear its replacement.
 
 | Input | Meaning |
 |---|---|
@@ -61,4 +61,4 @@ Use ISO timestamps with seconds, at most six fractional digits, and `Z` or a num
 
 A missing receipt or scan leaves that team `INCONCLUSIVE`. A failed scan, stale or future evidence, an unauthorized reviewer, a different build or a changed skill set gives `HOLD`. Extra teams and repeated receipts also hold the release. Read the individual team decisions before acting on the combined verdict.
 
-A file is a snapshot. The checker cannot authenticate the records, verify the bytes behind a version, or observe later revocation. A deployment service must verify the live grant and the approved artifact at the write boundary. See [the release exercise](release.md) and [the operating checklist](../checklist.md).
+Check live permission at the point of deployment. A saved receipt cannot show a later withdrawal or prove who issued it. Verify the bytes behind the version as well. See the [release exercise](release.md) and [operating checklist](../checklist.md).

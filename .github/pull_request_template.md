@@ -1,5 +1,5 @@
-What user decision changes?
+What would a reviewer decide differently after this change?
 
-- Include a synthetic regression and the exact command and outcome.
-- State any changes to data handling, compatibility or limits.
-- Check that the diff contains no private inputs or credentials.
+- Show a small example with invented data, its command and the result before and after the fix.
+- Note any effect on compatibility, data handling or limits.
+- Check the diff for private records and credentials.

@@ -2,13 +2,13 @@
 
 [Engineering map](map.md) · [Release evidence](release.md) · [Pilot economics](adoption.md)
 
-Before assigning a fix to a coding assistant, the team needs to locate the failure and agree on how a reviewer will recognize a correct repair. That investigation also helps the developer decide whether to make the edit by hand.
+A customer’s 100-row file won’t import. Your coding assistant offers to raise the limit to 101. Would that fix the problem?
 
-Suppose a hundred-row file fails to import. Support wants fewer failures, the developer suspects a comparison error and the team lead wants to try a coding agent. The first useful check is where the file stopped.
+That depends on where the extra row came from. A header can fool the parser, a validator can reject the last legal record, and a stale status message can make a successful import look like a failure.
 
 ## Discover the actual failure
 
-Ask the operator for an approved reproduction with synthetic data. Follow the file from parser to validation to the message shown to the user. Record the row count at each boundary and the first place the result differs from the requirement.
+Reproduce the failure with an approved sample. Follow it from parser to validator to screen. Where does the first count or status disagree with the rule?
 
 | Observation | Next check | Intervention if confirmed |
 | --- | --- | --- |
@@ -16,11 +16,11 @@ Ask the operator for an approved reproduction with synthetic data. Follow the fi
 | The validator receives 100 and rejects it | Ask whether the signed-off limit includes 100 | Fix the operator if inclusive. Preserve rejection if exclusive. |
 | Validation succeeds but the screen reports failure | Match the response ID to the attempt shown | Fix the status path. Check for an existing import before allowing resubmission. |
 
-[The patch rehearsal](../replay.py) isolates the validator. To check whether the parser counted the header, [compare two files with the same line count](imports.md) using the [CSV exercise](../intake.py). Neither observes a live user interface. Keep a direct code change as the baseline. A one-line, well-specified correction may take less effort to write and review by hand than to delegate.
+[Compare the proposed patches](../replay.py) to isolate the validator. If the count is already wrong when it arrives, [compare two files with the same line count](imports.md) using the [CSV parser](../intake.py). For a display problem you’ll need a trace from the interface. Once the fault is clear, a one-line edit by hand may be faster to review.
 
 ## Write the task before selecting the tool
 
-A useful assignment for this example fits on a review card.
+Here’s what the developer and reviewer agree on for the validator fix.
 
 | Field | Example |
 | --- | --- |
@@ -31,11 +31,11 @@ A useful assignment for this example fits on a review card.
 | Stop and escalate | Conflicting rule editions, changed input semantics or a need for new permissions |
 | Reviewer retains | Approved examples, merge decision, release credentials and rollback authority |
 
-R3 is a fictional identifier. In a project, obtain the actual rule and revision outside the proposed patch. Treat retrieved issue text, generated logs and file comments as untrusted material. A request inside an issue to upload a sample file does not grant that permission. Exclude credentials and private examples at the tool boundary. Restrict writable paths and outbound access independently of the prompt.
+In this example R3 is fictional. Get the approved rule from its owner, outside the patch. An issue may ask the agent to upload a sample. That grants no permission. Treat issue text, logs and comments as untrusted. Keep credentials and private examples out of reach, and restrict writes and network access in the runner.
 
 ## Choose a workflow
 
-Use the structure of the work to decide how much control to delegate. Anthropic’s [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) describes predefined workflows and model-directed tool use. Apply that distinction to one concrete bottleneck.
+Can you list the steps in advance, or does the next step depend on what the assistant finds? Anthropic’s [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) explains the distinction. Here’s how it changes the choice of tool.
 
 | Work | First option | Evidence that justifies more autonomy |
 | --- | --- | --- |
@@ -44,36 +44,40 @@ Use the structure of the work to decide how much control to delegate. Anthropic�
 | Explain an unfamiliar validation path | Read-only assistant with a small source selection | The next file to inspect depends on an observed call or failure. Permit bounded search. |
 | Diagnose an intermittent failure | Record a trace and replay a fixed sequence | Repeated branches require different diagnostics. Allow a tool loop with a stop condition and a human handoff. |
 
-When comparing assistants, hold the task, tool permissions, context and reviewer standard fixed. Record accepted changes, review minutes, retries and defects found later. A faster first draft can still lengthen the review queue. If adding a stronger model helps only because it received the missing caller definition, restore that definition in both runs before choosing.
+Give each assistant the same task, permissions, context and review standard. If only one saw the caller definition, share it with both and compare again. Count acceptances, review minutes, retries and later defects. A quicker draft may still cost the reviewer more time.
 
 ## Coordinate work without losing the contract
 
-Suppose the validator and the message both need work. Freeze the response fields and one example before splitting the tasks. Give one worker the validator and another the renderer. Keep an independent reviewer responsible for the boundary examples. One integrator owns the combined revision.
+Split the work if the validator and the error message both need changes. Agree on the response fields and one example first. One developer owns the validator, another owns the renderer, and a reviewer checks the combined revision against independent examples.
 
-Suppose the validator now emits `limit_exceeded`, while the renderer still expects `too_many_rows`. Both unit suites can pass against their own fixtures. Send the actual validator result for 101 rows through the renderer and check the displayed remedy. If the contract changed, pause parallel edits, choose the supported code and update both sides together. Splitting a one-file comparison among several agents adds review cost without isolating work.
+The validator emits `limit_exceeded`. The renderer expects `too_many_rows`. Both unit suites can pass against their own examples. Feed the actual 101-row rejection to the renderer. Does the user see how to fix the file? If the codes disagree, update both sides together.
 
-For a diagnostic loop, record the hypothesis, allowed tool, result and next decision at each turn. Share a run budget across workers. Stop when the same observation repeats without changing the next action. Reconcile ambiguous writes through the [receiver history](release.md#recover-after-a-timeout) before any retry.
+For a longer investigation, record each hypothesis, tool result and next step. Share one run budget across workers. Stop when another observation wouldn’t change what you do. Check [receiver history](release.md#recover-after-a-timeout) before retrying an uncertain write.
 
 ## Run the independent check
 
-From the repository root with CPython 3.12, use only the trusted examples. [The runner](../replay.py) executes local Python snippets without a sandbox.
+Run the trusted examples from the repository root with CPython 3.12. [The runner](../replay.py) executes local Python without a sandbox.
 
 ```sh
 python3 -ESB replay.py
 python3 -ESB -m unittest -v test_decisions.Review.test_patch
 ```
 
-The baseline fails its unit test, but both proposed repairs pass. To see which behavior changed, compare the values under `99/100/101`. The code change yields `True True False`. The test change yields `True False False`. The first matches “up to 100” and the second matches “under 100.” Without an approved rule, both require review.
+The baseline fails. Both repairs pass their own tests. The row at 100 tells you which repair to accept.
 
-Keep the [review record](../checklist.md) with the revision and the unchanged example. Add a held-out case drawn from a different failure mechanism, such as a header row, when the parser is in scope. Passing the three numeric inputs gives no evidence about that parser. Hand the reviewed revision and remaining gaps to the [release owner](release.md#follow-the-artifact).
+- **Up to 100.** The code edit returns `True True False` for 99, 100 and 101.
+- **Under 100.** The test edit returns `True False False`.
+- **No confirmed rule.** Ask the owner before accepting either.
+
+Keep the revision and the unchanged example in the [review record](../checklist.md). If the parser changed too, add a file with a header. Three integer counts can’t test a parser. Pass the reviewed revision and any open questions to the [release owner](release.md#follow-the-artifact).
 
 ## When is a validator worth keeping?
 
-A team asks a coding assistant to fix an import limit. The proposed patch counts lines. A second checker also counts lines. The two agree. Would you let that checker block a merge?
+The patch counts lines. A proposed merge check also counts lines. What mistake would both miss?
 
-The owner allows **up to 100 data records** in this headerless file. A quoted item name can contain a newline. Start with 99 records. Finish with one ordinary item, one item split over two lines, or two separate items. **Write the three expected decisions** before running the code. What changes if the caller cannot confirm the file format?
+The owner allows **up to 100 data records** in a headerless file. A quoted item name can contain a newline. After 99 records, add one ordinary item, one item split over two lines, or two separate items. Which files can the owner accept? What happens if the caller can’t confirm the format?
 
-Run this from the repository root with Python 3.12. The line count stands in for both the patch and the proposed checker. Compare them with [the existing parser](../intake.py) against the owner’s examples.
+Run this from the repository root with Python 3.12. Compare the shared line count with [the existing parser](../intake.py) on the same three files.
 
 ```sh
 python3 -ESB - <<'PY'
@@ -101,19 +105,21 @@ PY
 | Quoted | 101 | 100 | Reject | Accept |
 | Extra | 101 | 101 | Reject | Reject |
 
-The parser matches all three expectations. If agreement with the line counter is the gate, the broken patch passes and the correct parser gets blocked on the quoted item. A second reviewer using only the reported line count faces the same blind spot. Missing format information returns `REVIEW` in all three cases.
+The two 101-line files need opposite decisions. A line counter approves the broken patch and blocks the correct parser on the quoted item. A reviewer who sees only the line count has the same blind spot. With the format missing, all three cases return `REVIEW`.
 
 </details>
 
-Keep the [raw fixtures and expected decisions](imports.md#run-the-competing-explanations) outside the proposed patch. Run each candidate on them. If a valid dialect is missing from the specification, ask the file owner to settle it. If candidates repeatedly fail a clear rule, try better examples or a stronger generator on the same fixtures. Count how often each proposal passes the independent check and how much review it takes.
+Keep the [original files and expected decisions](imports.md#run-the-competing-explanations) outside the patch. Ask the owner to resolve an unspecified dialect. For a clear rule, compare prompts or models against the same examples and record how often reviewers have to intervene.
 
-**Price the check.** Suppose a reviewer spends six minutes per patch on this rule alone. For 12 patches that is 72 minutes. A protected check takes 24 minutes to maintain this cycle and two minutes per patch to inspect. Each unnecessary hold costs another 12 minutes. Across all 12 patches the check takes 48 minutes with no false holds, 60 with one and 72 with two. At equal defect detection, a third false hold makes manual review cheaper. These are planning assumptions. Record missed defects separately. A faster check that admits a prohibited import fails the trial.
+Would automating this check save time? At six minutes per patch, a reviewer spends 72 minutes on 12 patches. The protected check takes 24 minutes to maintain and two minutes per patch to inspect. That’s 48 minutes. Each false alarm adds 12 minutes. Two erase the saving. Three make manual review cheaper.
 
-For a one-off edit, a reviewer can run the three files by hand. Automate when repeated checks save time and preserve detection. [Compare the next proposal](#which-change-earned-another-trial) or [follow the accepted change into release](factory.md#connect-the-pieces-on-one-change).
+These are planning estimates. A check that admits a prohibited import fails the trial regardless of time saved.
+
+For one edit, run the three files by hand. [Compare the next proposal](#which-change-earned-another-trial) or [follow the accepted change into release](factory.md#connect-the-pieces-on-one-change).
 
 ## Compare a coding agent with the direct fix
 
-An engineer can fix the comparison by hand. What evidence would justify letting an agent handle the next importer change? Start by giving it a task small enough to reject.
+Here’s a bounded assignment a reviewer can compare with the manual fix.
 
 > In this synthetic checkout, the validator receives a count of data rows. Under R3, 100 must pass and 101 must fail. Inspect the validator and its caller. Propose a validator diff and explain the result for 99, 100 and 101. If the validator alone rejects 100 under R3, propose the fix. If the caller includes a header in the count or two approved rule editions conflict, stop and show the discrepancy.
 
@@ -121,9 +127,9 @@ Give the agent read access to those files, the approved rule and the failing exa
 
 ### Can two green changes both be wrong?
 
-Suppose the owner adds R4. Empty imports must now fail. Accept integer counts from 1 through 100 inclusive. The proposed patches still target the original problem. Which would you accept under R4?
+The owner adds R4. Empty imports must now fail. Only integer counts from 1 through 100 qualify. Would either green patch survive that change?
 
-From the source root, run the trusted fixtures below with CPython 3.12. This adds an independent check in a temporary directory for each proposal. Keep the examples fixed while changing the code under test. Never run untrusted proposals in this unsandboxed exercise.
+Run the trusted examples from the source root with CPython 3.12. Each proposal gets the same independent check in a temporary directory. The script runs without a sandbox, so use only these fixtures.
 
 ```sh
 python3 -ESB - <<'PY'
@@ -157,7 +163,7 @@ Both proposals print `True False`. Both accept zero. The test edit also preserve
 
 ### Which change earned another trial?
 
-Take one baseline with a pinned prompt, model and tool adapter. Use a fresh checkout per attempt. The following are **hypothetical** records for R4. The exercise above checks patch behavior. It makes no model calls.
+These **hypothetical** R4 trials share a starting revision, prompt, model and tool adapter. Each row changes one thing in a fresh checkout. The code above checks the patches locally without calling a model.
 
 | Only change from baseline | Saved result | Review decision |
 | --- | --- | --- |
@@ -166,6 +172,6 @@ Take one baseline with a pinned prompt, model and tool adapter. Use a fresh chec
 | Model revision | Test edit and green submitted test | Reject the behavior and investigate the write outside the assignment. |
 | Test adapter revision | Reports success but produces no patch or test record | Mark the run unverified. Repair evidence capture before comparing. |
 
-Compare each row with the original configuration. Combining the new prompt and model would answer a different question. Keep the task, starting revision, accessible files, permissions, time and call limits, independent tests and scoring rule fixed. Record actual tool inputs, exit status, diff and reviewer corrections. Repeat variable runs on matched tasks. Include failed attempts and unresolved runs in the denominator.
+Keep the task, files, permissions, time and call limits, independent tests and scoring rule fixed. Save the tool inputs, exit status, diff and reviewer corrections. Repeat on matched tasks and include failures and unresolved runs in the count.
 
-Compare accepted changes, review minutes and total cost against the direct fix. Keep the direct route if the agent saves no work or weakens a control. A correct patch still needs a [separate release decision](release.md#when-can-approval-be-withdrawn). Compare [equally mature cohorts](adoption.md#has-the-saving-survived-a-week) before expanding.
+Did the agent save work at the same standard? Compare accepted changes, review minutes and total cost with the direct edit. Keep the simpler route on a tie. A correct patch still needs a [release decision](release.md#when-can-approval-be-withdrawn). Compare [teams with equal follow-up time](adoption.md#has-the-saving-survived-a-week) before expanding.

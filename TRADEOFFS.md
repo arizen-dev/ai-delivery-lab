@@ -2,19 +2,19 @@
 
 ## When NOT to use this
 
-Use your test runner's result for a single known suite if CI already enforces required tests, skips and protected paths on the exact build. A diff plus two reports helps when a selection change leaves CI green. Keep approval, security scanning and deployment receipts in the [release check](README.md#use-your-own-records).
+If CI already checks the exact build, required tests, skips and protected paths, keep using it. The useful extra comparison here is a green run against a previous green run that covered more tests. [Release approval and scan freshness](README.md#use-your-own-records) are separate decisions.
 
-If CI already retains every attempt and checks the same budgets, use its native view. The [local review](LEARN.md#level-4-review-an-automated-change) is useful when a reviewer sees only the latest green run. It relies on an independent attempt count. One run cannot establish a typical duration. Recheck a timing regression on comparable workers before changing the limit.
+If the reviewer sees only the latest result, the [local review](LEARN.md#level-4-review-an-automated-change) can put the first failure beside the retry. You need an independent count of attempts. If the native job view already keeps every attempt and checks the same budgets, use that view.
 
 ## Where this check stops
 
-- A renamed test appears as one loss and one addition. Review the change before approving a new baseline. A passing test that kept its name may now check less.
-- Ambiguous counts stop the comparison. One pytest 9.2.0 run here declared 129 tests, including 72 successful subtests, but exported only 57 named cases. The report could not identify all 129. Use an exporter with individually named observations or select a suite with consistent counts. Do not silently lower the expected total.
-- Use root-relative diffs with the normal prefixes. A partial diff, alternate path mapping or omitted file can conceal a protected change. Compare against the actual repository when it is available. The tool reads exported evidence without validating its origin.
+- A rename looks like a loss and an addition. Check the actual assertion before approving a new baseline. A test can also keep its name and check less.
+- In one pytest 9.2.0 run, the suite counted 129 tests, including 72 successful subtests, but exported only 57 named cases. The checker stopped. Choose an exporter that names each observation or a suite with consistent counts. Lowering the expected count would hide the gap.
+- A partial diff, missing prefix or alternate path mapping can hide a protected edit. Export the entire change from the root with the usual prefixes and compare it with the repository when available. The tool trusts the export.
 
 ## Measure report processing
 
-[The producer](benchmarks/cases.py) runs 10,000 timestamp round trips against the same parser across UTC offsets. Use Python 3.12 with pytest, Git and a new private output directory on Linux. From the project root, choose the revision immediately before the input adapter as `BASE`.
+How much time does the extra review take? The [producer](benchmarks/cases.py) runs 10,000 timestamp round trips across UTC offsets. Use Linux, Git and Python 3.12 with pytest. Set `OUT` to a new private directory and `BASE` to the revision immediately before the input adapter. Run from the repository root.
 
 ```sh
 export PYTHONPATH="$PWD/src"
@@ -25,14 +25,16 @@ python3 -B benchmarks/measure.py plain "$OUT/change.diff" "$OUT/cases.xml"
 python3 -B benchmarks/measure.py check "$OUT/change.diff" "$OUT/cases.xml"
 ```
 
-[Both arms](benchmarks/measure.py) ask Git for statistics and read the same JUnit file twice as an unchanged control. The plain arm matches passing identities in known pytest output. The checked arm also inspects suite totals, identities and outcomes. Compare the printed counts before comparing time.
+[Both approaches](benchmarks/measure.py) ask Git for statistics and read the same JUnit file twice. The plain check compares passing test identities in known pytest output. The lab also checks suite totals, identities and outcomes.
 
 | One Linux run, Python 3.12.13 | Named cases retained | Seconds | Python peak RSS (KiB) |
 | --- | ---: | ---: | ---: |
 | Plain | 10,000 / 10,000 | 0.0717 | 27,944 |
 | Checked | 10,000 / 10,000 | 0.1419 | 30,448 |
 
-The patch touched four source files. Both commands exited 0 with no errors. Timing includes patch and report reads, Git and comparison. It excludes process startup and generating the report. RSS covers the Python process, excluding the Git child. One report and repeated timestamp checks measure processing cost on this host. They say little about the distribution of changes, real CI duration or defect detection. [Try the missing-test control](ARCHITECTURE.md#try-a-smaller-green-run).
+Both checks retained the same 10,000 cases and exited 0 on a four-file patch. The plain check was faster here. The clock includes reading the patch and reports, Git and comparison. It excludes process startup and generating the report. Peak resident memory covers Python alone.
+
+One repeated workload cannot estimate defect detection or CI time on other machines. [Remove a required test](ARCHITECTURE.md#try-a-smaller-green-run) to see whether the extra check affects your decision.
 
 ## Measure one review at a time
 
@@ -45,6 +47,16 @@ python3 -IB -m unittest discover -s benchmarks -p 'test_scale.py'
 python3 -IB benchmarks/scale.py --traces 5000 --max-p95-ms 50 --max-rss-kib 131072
 ```
 
-The same ten patterns repeat with distinct costs. An exact tie and the clean record after a broken line pass. A cent over, a nanosecond over, a mismatched build and a cost breach with missing latency hold. Truncation, a duplicate JSON key, invalid UTF-8 and missing latency alone are inconclusive. At 5,000 lines expect 1,000 passes, 2,000 holds and 2,000 inconclusive results. Each reason and exit is checked in order. The input and decision hashes exclude timing. The CLI still takes one metrics object per review. JSONL is the benchmark's input stream.
+The stream repeats ten patterns with different costs. The table shows the expected split over 5,000 lines.
 
-The nearest-rank p95 covers staging a line, executing the handler and reading its output. It excludes trace generation, interpreter startup and hosted orchestration. The memory check adds Python's peak RSS to the largest serial child peak, a conservative upper bound for these processes. It includes setup. The benchmark exits 1 on a wrong decision, missing line or breached bound. Invalid settings exit 2. Choose limits before the run. A local pass gives no throughput guarantee for larger artifacts or parallel workers.
+| Verdict | Records | Examples |
+|---|---:|---|
+| PASS | 1,000 | Exact tie, clean record after a broken line |
+| HOLD | 2,000 | One cent or one nanosecond over, wrong build, cost overrun with missing latency |
+| INCONCLUSIVE | 2,000 | Truncated input, duplicate JSON key, invalid UTF-8, missing latency alone |
+
+The benchmark checks every exit and reason in order. Timing stays out of the input and decision hashes. Only the benchmark reads JSONL. The CLI takes one metrics object per review.
+
+The nearest-rank 95th percentile includes staging one line, executing the handler and reading its output. It excludes trace generation, interpreter startup and hosted orchestration. The memory bound adds Python’s peak resident memory to the largest serial child peak, including setup.
+
+Choose limits before measuring. A wrong decision, missing line or breached bound exits 1. Invalid settings exit 2. Recheck regressions on comparable workers. This local run cannot predict throughput with larger artifacts or parallel workers.

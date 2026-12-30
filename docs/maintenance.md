@@ -2,9 +2,9 @@
 
 [Engineering map](map.md) · [Development workflow](development.md) · [Release and recovery](release.md)
 
-A support screen calls `read(0)` to check for messages without waiting. Another caller uses `read()` and accepts the old interface’s two-second default. Zero is an explicit instruction. Omission asks the interface to supply its default. Treating both as “no value” turns the immediate check into a wait.
+A support screen calls `read(0)` to check for messages immediately. A plug-in calls `read()` and expects a two-second wait. If a migration treats both arguments as missing, the screen hangs for two seconds.
 
-The replacement client, `fetch(*, timeout_ms=5000)`, accepts milliseconds and defaults to five seconds for new callers. Existing callers still expect whole nonnegative seconds and the old default. One plug-in still uses the keyword form and upgrades on its own schedule. A compatibility wrapper keeps the old interface and translates each call.
+The replacement, `fetch(*, timeout_ms=5000)`, uses milliseconds and defaults to five seconds. Existing callers still use whole nonnegative seconds. One plug-in passes the argument by name and upgrades on its own schedule. A wrapper can translate all three calls while those clients migrate.
 
 | Existing call | Required behavior | Call inside the wrapper |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ The replacement client, `fetch(*, timeout_ms=5000)`, accepts milliseconds and de
 | `read()` | Wait up to two seconds | `fetch(timeout_ms=2000)` |
 | `read(seconds=3)` | Wait up to three seconds | `fetch(timeout_ms=3000)` |
 
-A **codemod** is a program that rewrites source code. Once you verify which function `read` names, the program can replace a literal call such as `read(3)` with `fetch(timeout_ms=3000)`. The exercise assumes that identity. Leave omitted arguments, values calculated at runtime and calls on another object for the wrapper or manual review. Which of `read(0)`, `read()` and `other.read(3)` should this narrow rewrite change?
+A **codemod** rewrites source code. For a known client, a literal `read(3)` can become `fetch(timeout_ms=3000)`. An omitted argument, a value computed at runtime or a call on another object needs the wrapper or a manual review. Which calls can you safely rewrite in bulk?
 
 ## Split the change by what you know
 
@@ -22,11 +22,11 @@ A **codemod** is a program that rewrites source code. Once you verify which func
 | Compatibility wrapper | External callers, values computed at runtime and omitted defaults | Old signature, approved behavior, exact arguments observed at the new boundary |
 | Bounded assistant proposal | A small adapter where old and new conventions differ | Reviewer-owned examples and the same controls as a hand-written adapter |
 
-For one wrapper, a direct edit is a good baseline. If using an assistant, give it the pinned client signature, the approved compatibility rule and one representative caller. Request a diff limited to the adapter. Keep the tests, dependencies and release settings outside its write scope. Ask it to flag any rule it cannot translate. Python treats zero as false, so `(seconds or 2) * 1000` sends 2,000 milliseconds for an immediate check.
+For one wrapper, compare the proposal with a direct edit. Give the assistant the installed client signature, the compatibility rule and one caller. Keep the change inside the adapter. A reviewer owns the tests, dependencies and release settings. Watch the shortcut `(seconds or 2) * 1000`. Python treats zero as false, so it turns an immediate check into a two-second wait.
 
 ## Rehearse the migration offline
 
-Run this block in a shell with CPython 3.12. It uses the standard library, rewrites only the supplied expression strings and performs no I/O beyond printing. The assistant proposal is a fixed example. No model runs.
+Run this block with CPython 3.12. It rewrites five expression strings in memory and prints the arguments the client would receive. The proposed adapter is a fixed example.
 
 ```sh
 python3 -ESB - <<'PY'
@@ -78,7 +78,7 @@ PY
 
 Two direct calls change. Three stay untouched. The proposal prints `[2000, 2000, 3000] HOLD`. The repaired wrapper prints `[2000, 0, 3000] PASS`. The command exits successfully when it reproduces **both** results. Dropping the wrapper and calling `fetch()` would silently add three seconds to the old default.
 
-The [Python syntax tree](https://docs.python.org/3/library/ast.html) identifies the call shape. The rewrite assumes the bare name `read` was already resolved to this client. Real code can shadow or alias a name. Use symbol-aware tooling or inspect imports and scope before applying edits. The snippet checks generated expressions and wrapper arguments separately. It does not execute rewritten source, enforce invalid-input behavior or measure network timeouts. Test the actual client in isolation before rollout.
+The [Python syntax tree](https://docs.python.org/3/library/ast.html) identifies the call shape. It cannot settle which `read` a bare name refers to here. Check imports, aliases and shadowing first. The example inspects generated expressions and wrapper arguments separately. Test the actual client in isolation for invalid input and network timeouts before rollout.
 
 ## Diagnose the disagreement
 
@@ -92,8 +92,10 @@ If the owner formally changes the default for **new callers only**, keep the two
 
 ## Count the work and plan the exit
 
-Suppose 40 eligible calls take three minutes each to change and review by hand. A codemod takes 45 minutes to prepare and one minute per changed site to inspect. That is 120 versus 85 minutes, a 35-minute saving before integration. At 22 sites the edit costs 66 minutes by hand and 67 with the tool. Include skipped-site review and the adapter’s maintenance in the plan. If an assistant saves ten drafting minutes but adds fifteen review minutes, the team spends five minutes more. Record actual review and rework time per accepted change in the [team worksheet](../FIELD_GUIDE.md#team-decision-record).
+At three minutes per manual edit, 40 calls take 120 minutes. The codemod takes 45 minutes to prepare and one minute per site to inspect, or 85 minutes total. At 22 sites the manual edit wins, 66 minutes to 67.
 
-Ship the wrapper first while the previous client remains available. Migrate one caller group, watch immediate-check failures and timeout rates separately, then widen. If zero begins waiting, stop the batch and revert the affected call sites to the last verified adapter. If that adapter caused the regression, restore the previous client and wrapper together after moving any new-only callers back. Replay the three boundary cases and check an unaffected plug-in.
+Include skipped sites, maintenance, integration and rework. Saving ten minutes of drafting while adding fifteen to review costs the team five minutes. Track [time per accepted change](../FIELD_GUIDE.md#team-decision-record).
+
+Ship the wrapper while the old client is still available. Move one group first. Watch immediate checks separately from ordinary timeouts. If zero starts waiting, stop and revert those callers to the last verified adapter. If the adapter caused the regression, move new-only callers back before restoring the old client and wrapper together. Replay all three cases and check an unaffected plug-in.
 
 Retire the adapter only when the owner’s support window closes, known external callers have migrated and representative usage records show no legacy calls. Missing telemetry leaves that decision open.
