@@ -17,7 +17,7 @@ Export merged pull requests from one repository over the same period for both gr
 | Review `author.login` | One PR per reviewer, even after multiple rounds. The busiest reviewer may equal the ceiling. One more PR triggers `HOLD`. |
 | Review `state` | A recorded `CHANGES_REQUESTED` counts as rework once per PR, even after approval. Other supported states are `APPROVED`, `COMMENTED` and `DISMISSED`. |
 
-Unclassified PRs count toward load. Reviewer names match regardless of case. An empty list records zero reviews. An absent list leaves the count unknown. A missing author or state removes that PR from the rework denominator. An incomplete row or missing group gives an inconclusive result unless a reviewer already exceeds the ceiling.
+Unclassified PRs count toward load. Reviewer names match regardless of case. A missing author or state removes that PR from the rework denominator. An incomplete row or missing group gives an inconclusive result unless a reviewer already exceeds the ceiling.
 
 **A comment counts as work.** Someone who only commented on a pull request still handled it. A passing load check tells you nothing about whether that person approved the change. Check approvals separately. The ceiling counts distinct PRs per reviewer in this window. To estimate staffing, compare similar changes, hours and schedules.
 
@@ -40,6 +40,8 @@ Rework: yes
 ```
 
 Use one `Reviewed-by` line per reviewer, with consistent aliases and no tabs. Both flags accept `yes` or `no`. `Rework` records whether anyone requested changes. Ordinary commit messages cannot establish reviewer identity, review dates or AI use. If you squash merges or omit trailers, use the PR export.
+
+**Did anyone review the PR?** In a complete JSON export, `"reviews": []` records zero reviews. With both groups present and the load within the ceiling, that can pass (0). A missing `reviews` field or a Git record without `Reviewed-by` leaves the count unknown, even with `Rework: no`. The same check then returns `INCONCLUSIVE` (2). Get the review history before counting that PR as unreviewed.
 
 ## Release evidence
 

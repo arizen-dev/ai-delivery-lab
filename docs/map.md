@@ -185,7 +185,7 @@ Compare test names and behavior on the same revision. A different test can repla
 
 Ask the independent test owner to confirm the required suite and any exceptions. A known protected edit still blocks the change when a report goes missing. A missing report alone leaves the result open. The code owner reviews the patch. The release owner decides whether to ship.
 
-[Compare selected and full runs](../LEARN.md#level-1-basic) · [Inspect the retry](../LEARN.md#level-4-review-an-automated-change) · [D10 Price independent review](#d10)
+[Compare selected and full runs](../LEARN.md#level-1-basic) · [Inspect the retry](../TRACE.md) · [D10 Price independent review](#d10)
 
 **Limit.** The check compares supplied records. It can’t authenticate their issuer or approve a merge.
 

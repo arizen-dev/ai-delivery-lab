@@ -166,7 +166,7 @@ python3 -B -m ai_delivery.cli check-change "$d/rollback.patch" "$d/restored.xml"
 <div data-type="guide"><p><b>D05-2 [Decision guide / Blueprint]</b></p>
 <p>Compare test names and behavior on the same revision. A different test can replace the missing one without changing the count. Keep the attempt history. Two reports copied from one run give you one observation.</p>
 <p>Ask the independent test owner to confirm the required suite and any exceptions. A known protected edit still blocks the change when a report goes missing. A missing report alone leaves the result open. The code owner reviews the patch. The release owner decides whether to ship.</p>
-<p>Compare selected and full runs · <code>LEARN.md</code> · Inspect the retry · <code>LEARN.md</code> · <a href="#D10">D10 Price independent review</a></p></div>
+<p>Compare selected and full runs · <code>LEARN.md</code> · <a href="../TRACE.md">Inspect the retry in <code>TRACE.md</code></a> · <a href="#D10">D10 Price independent review</a></p></div>
 <p class="limit"><strong>Limit.</strong> The check compares supplied records. It can’t authenticate their issuer or approve a merge.</p>
 <p class="row"><a href="#D06">Next · D06 Bind the release</a><a href="#tree">All stages</a></p>
 </article></li><li><a class="node" href="#D06">D06 Bind the release</a>
