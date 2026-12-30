@@ -310,7 +310,7 @@ function arrange(){
     if(card.parentElement!==dest)dest.append(card);
   }
 }
-function filter(target){
+function filter(sync=false){
   const term=q.value.trim().toLowerCase();
   let first=null,n=0;
   for(const {li,a,card} of items){
@@ -324,13 +324,17 @@ function filter(target){
     if(!li.hidden){n++;first=first||card}
   }
   for(const group of groups){group.hidden=!group.querySelector('li:not([hidden])');group.open=true}
-  current=target||first;
+  if(!items.some(x=>x.card===current&&!x.li.hidden))current=first;
+  if(sync){
+    const hash=current?'#'+current.id:'';
+    if(location.hash!==hash)history.replaceState(null,'',location.href.split('#')[0]+hash);
+  }
   $('count').textContent=n?n+' of 10 stages':'No matching stages. Reset to see all ten.';
   arrange();
 }
 function navigate(){
   const target=items.find(x=>'#'+x.card.id===location.hash);
-  if(!target){if(!location.hash)filter();return}
+  if(!target){if(!location.hash){current=null;filter()}return}
   if(target.li.hidden){q.value=role.value=kind.value='';filter()}
   target.li.closest('details').open=true;
   current=target.card;arrange();
@@ -338,14 +342,20 @@ function navigate(){
   current.scrollIntoView({block:'start'});
 }
 form.hidden=false;document.body.classList.add('live');
-form.oninput=()=>filter();form.onsubmit=e=>e.preventDefault();
-form.onreset=()=>{setTimeout(()=>{filter();q.focus()},0)};
+form.oninput=()=>filter(true);form.onsubmit=e=>e.preventDefault();
+form.onreset=()=>{setTimeout(()=>{filter(true);q.focus()},0)};
 $('theme').onclick=()=>document.documentElement.className=getComputedStyle(document.documentElement).colorScheme==='dark'?'light':'dark';
 wide.onchange=()=>{if(!printed)arrange()};window.onhashchange=navigate;
 document.addEventListener('click',e=>{
   const a=e.target.closest('a[href^="#"]');
-  if(!a)return;
-  if(a.hash===location.hash&&/^#D[0-9]{2}$/.test(a.hash)){e.preventDefault();navigate()}
+  if(!a||e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  const target=items.find(x=>'#'+x.card.id===a.hash);
+  if(!target)return;
+  if(a.closest('header')&&(target.li.hidden||target.card.querySelector('[data-type="lab"]').hidden)){
+    q.value=role.value=kind.value='';
+    filter();
+  }
+  if(a.hash===location.hash){e.preventDefault();navigate()}
 });
 window.onbeforeprint=()=>{
   printed=[...document.querySelectorAll('details,[hidden]')].map(e=>[e,e.hidden,e.open]);
