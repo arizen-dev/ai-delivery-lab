@@ -22,4 +22,4 @@ Issues = "https://github.com/arizen-dev/ai-delivery-lab/issues"
 
 [tool.uv.build-backend]
 module-name = "ai_delivery"
-source-include = ["smoke.sh", "*.md", "*.py", "cedar.json", "examples/*.json", "examples/simulations/*.md", "examples/simulations/cedar.json", "docs/**", "benchmarks/*.py", ".github/workflows/checks.yml"]
+source-include = ["smoke.sh", "*.md", "*.py", "cedar.json", "examples/*.json", "examples/simulations/*.md", "examples/simulations/cedar.json", "docs/**", "benchmarks/*.py", "benchmarks/installed_ci.sh", ".github/workflows/checks.yml"]

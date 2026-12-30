@@ -2,7 +2,9 @@
 
 A practical guide to building a team delivery process and reviewing AI-assisted changes.
 
-[Try a five-minute pull request review](LEARN.md). Run real tests on a change to this repository. Compare a retry with a full run, verify a rollback and [summarize the attempts for GitHub Actions](LEARN.md#summarize-the-attempts-in-github-actions). [Trace a substituted retry, a damaged report and a protected change in a monorepo](TRACE.md).
+[Try a five-minute pull request review](LEARN.md). Compare a retry with a full run, verify a rollback and [summarize the attempts for GitHub Actions](LEARN.md#summarize-the-attempts-in-github-actions).
+
+[Inspect the first failure beside a green retry](TRACE.md#compare-the-records) in an offline report. Or [replay a real test-only fix](TRACE.md#review-a-real-test-only-fix) to see why four passing tests can still require a code owner.
 
 **Did CI test this build and keep the required tests?** [Check the patch, JUnit report and approved artifact together](ARCHITECTURE.md#check-the-exact-build). A rebuilt package can contain a different policy even when the source and green test count stay the same. [When a plain CI check suffices](TRADEOFFS.md).
 

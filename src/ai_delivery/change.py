@@ -12,7 +12,15 @@ from xml.etree import ElementTree as ET
 from .inputs import read_json, read_text, token
 
 
-def patch_stats(text, describe):
+@dataclass(frozen=True)
+class PatchStats:
+    files: int
+    added: int
+    removed: int
+    binary: int
+
+
+def patch_stats(text):
     patch = text.encode()
     headers = [
         line[11:] for line in patch.split(b"\n") if line.startswith(b"diff --git ")
@@ -57,8 +65,7 @@ def patch_stats(text, describe):
     added = sum(int(a) for a, _, _ in rows if a != b"-")
     removed = sum(int(d) for _, d, _ in rows if d != b"-")
     binary = sum(a == b"-" for a, _, _ in rows)
-    describe(f"Patch | files {len(rows)} | +{added} -{removed} | binary {binary}")
-    return names
+    return names, PatchStats(len(rows), added, removed, binary)
 
 
 class NoDTD(ET.TreeBuilder):
@@ -161,6 +168,32 @@ def artifact_digest(path):
 VERDICTS = ("PASS", "HOLD", "INCONCLUSIVE")
 
 
+@dataclass(frozen=True)
+class Comparison:
+    required: int
+    absent: int
+    failed: int
+    skipped: int
+    timed: int
+    over: int
+    max_delta_ns: int | None
+
+    @property
+    def lost(self):
+        return self.absent + self.failed + self.skipped
+
+
+@dataclass(frozen=True)
+class Inspection:
+    """Redacted observations from one read, shared by every output format."""
+
+    code: int
+    reason: str
+    details: list[str]
+    patch: PatchStats | None
+    comparison: Comparison | None
+
+
 def inspect_change(
     patch,
     report,
@@ -194,9 +227,11 @@ def inspect_change(
             gaps.append(f"cannot read {label}")
             return None
 
-    paths = read(
-        "Git patch", patch, lambda text: patch_stats(text, details.append), key="patch"
-    )
+    paths, stats = read("Git patch", patch, patch_stats, key="patch") or (None, None)
+    if stats:
+        details.append(
+            f"Patch | files {stats.files} | +{stats.added} -{stats.removed} | binary {stats.binary}"
+        )
     for name in protected:
         if not token(name) or any(part in {"", ".", ".."} for part in name.split("/")):
             gaps.append("use an exact repository-relative protected path")
@@ -224,31 +259,47 @@ def inspect_change(
             gaps.append("ambiguous test identities, outcomes or counts")
         if "skipped" in outcomes:
             gaps.append("skipped tests")
+    comparison = None
     if prior and prior.incomplete:
         gaps.append("ambiguous baseline")
     if prior and current and not prior.incomplete and not current.incomplete:
         required = {key for key, status in prior.cases.items() if status == "passed"}
-        lost = sum(current.cases.get(key) != "passed" for key in required)
+        # A lost pass can be missing, skipped or observed failing. New cases
+        # cannot compensate for it. Never send case identities to the view.
+        absent = failed = skipped = timed = over = 0
+        largest = None
+        for key in required:
+            outcome = current.cases.get(key)
+            absent += outcome is None
+            failed += outcome == "failed"
+            skipped += outcome == "skipped"
+            if (
+                max_slowdown_ms is not None
+                and key in prior.elapsed_ns
+                and key in current.elapsed_ns
+            ):
+                delta = current.elapsed_ns[key] - prior.elapsed_ns[key]
+                timed += 1
+                over += delta > max_slowdown_ms * 1_000_000
+                if largest is None or delta > largest:
+                    largest = delta
+        comparison = Comparison(
+            len(required), absent, failed, skipped, timed, over, largest
+        )
         details.append(
-            f"Baseline | previously passing {len(required)} | no longer passing {lost}"
+            f"Baseline | previously passing {len(required)} | no longer passing {comparison.lost}"
         )
         if not required:
             gaps.append("no passing baseline cases")
-        if lost:
+        if comparison.lost:
             holds.append("previously passing test absent or no longer passing")
         if max_slowdown_ms is not None:
-            timed = required & prior.elapsed_ns.keys() & current.elapsed_ns.keys()
-            over = sum(
-                current.elapsed_ns[key] - prior.elapsed_ns[key]
-                > max_slowdown_ms * 1_000_000
-                for key in timed
-            )
             details.append(
-                f"Timing | comparable {len(timed)}/{len(required)} | increase above {max_slowdown_ms} ms on {over}"
+                f"Timing | comparable {timed}/{len(required)} | increase above {max_slowdown_ms} ms on {over}"
             )
             if over:
                 holds.append("per-test duration budget exceeded")
-            if timed != required:
+            if timed != len(required):
                 gaps.append("missing or invalid required durations")
     elif not baseline:
         details.append("Baseline | not supplied")
@@ -282,12 +333,13 @@ def inspect_change(
     else:
         details.append("Binding | build identity unchecked")
     code = 1 if holds else 2 if gaps else 0
-    return code, ", ".join(holds + gaps) or "observed checks passed", details
+    reason = ", ".join(holds + gaps) or "observed checks passed"
+    return Inspection(code, reason, details, stats, comparison)
 
 
 def check_change(*args, **kwargs):
-    code, reason, details = inspect_change(*args, **kwargs)
-    for line in details:
+    report = inspect_change(*args, **kwargs)
+    for line in report.details:
         print(line)
-    print(VERDICTS[code], "|", reason)
-    return code
+    print(VERDICTS[report.code], "|", report.reason)
+    return report.code

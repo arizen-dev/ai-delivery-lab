@@ -38,12 +38,15 @@ class ReviewTest(unittest.TestCase):
         self.args = self.run_files("current", "1.005")
 
     def run_files(self, name, seconds, failure=""):
+        time = "" if seconds is None else f' time="{seconds}"'
+        return self.bind_cases(
+            name, f'<testcase name="nonpublic-input"{time}>{failure}</testcase>'
+        )
+
+    def bind_cases(self, name, cases):
         report = self.root / (name + ".xml")
         binding = self.root / (name + ".json")
-        time = "" if seconds is None else f' time="{seconds}"'
-        report.write_text(
-            f'<testsuite><testcase name="nonpublic-input"{time}>{failure}</testcase></testsuite>'
-        )
+        report.write_text(f"<testsuite>{cases}</testsuite>")
         binding.write_text(
             json.dumps(
                 {
@@ -161,7 +164,7 @@ class ReviewTest(unittest.TestCase):
         self.assertTrue(page.read_bytes().rstrip().endswith(b"</html>"))
 
     def test_html_is_private_and_never_replaces_files(self):
-        first = self.run_files("first", "1", "<failure>nonpublic-input</failure>")
+        first = self.run_files("first", "1", "<failure>failure-secret</failure>")
         prior = ("--earlier", *first, "--max-retries", "1")
         page = self.root / "report.html"
         self.review(1, *prior, "--html", page, attempts=2)
@@ -170,6 +173,12 @@ class ReviewTest(unittest.TestCase):
         text = original.decode()
         self.assertIn("Report 1 · HOLD", text)
         self.assertIn("Report 2 · PASS", text)
+        self.assertIn("The last report passed. Report 1 still needs review.", text)
+        self.assertIn("Show findings only (1 of 2)", text)
+        self.assertIn('href="#report-1"', text)
+        self.assertIn("1 failed", text)
+        self.assertIn("+5 ms", text)
+        self.assertNotIn("failure-secret", text)
         self.assertIn("previously passing 1", text)
         self.assertIn("default-src 'none'", text)
         self.assertNotIn("<script", text)
@@ -178,3 +187,60 @@ class ReviewTest(unittest.TestCase):
         self.review(2, "--html", page, file_error=True)
         self.review(1, *prior, "--html", page, attempts=2, file_error=True)
         self.assertEqual(original, page.read_bytes())
+
+    def test_html_distinguishes_absent_failed_skipped_and_new(self):
+        self.base, _ = self.bind_cases(
+            "base", "".join(f'<testcase name="{i}" time="1"/>' for i in range(4))
+        )
+        self.args = self.bind_cases(
+            "changes",
+            '<testcase name="0" time="1.005000001"/>'
+            '<testcase name="1"><skipped/></testcase>'
+            '<testcase name="2" time="1"><error/></testcase>'
+            '<testcase name="unrelated-new-case" time="9"/>',
+        )
+        page = self.root / "change.html"
+        out = self.review(1, "--html", page)
+        self.assertIn("per-test duration budget exceeded", out)
+        self.assertIn("missing or invalid required durations", out)
+        html = page.read_text()
+        self.assertIn("1/4", html)
+        self.assertIn("1 absent, 1 failed, 1 skipped", html)
+        self.assertIn("comparable 2/4", html)
+        self.assertIn("+5.000001 ms", html)
+        self.assertNotIn("unrelated-new-case", html)
+        self.assertNotIn('id="findings"', html)
+
+    def test_missing_time_keeps_observed_pass_and_omits_delta(self):
+        self.args = self.run_files("current", None)
+        page = self.root / "missing.html"
+        self.assertIn(
+            "missing or invalid required durations", self.review(2, "--html", page)
+        )
+        html = page.read_text()
+        self.assertIn("Report 1 · INCONCLUSIVE", html)
+        self.assertIn("1/1", html)
+        self.assertIn("Unavailable", html)
+        self.assertNotIn("nonpublic-input", html)
+        self.assertIn("default-src 'none'", html)
+
+    def test_missing_inputs_never_look_like_zero_losses(self):
+        self.patch.unlink()
+        self.args[0].unlink()
+        page = self.root / "gap.html"
+        self.review(2, "--html", page)
+        text = page.read_text()
+        self.assertIn("Patch totals unavailable", text)
+        self.assertIn("cannot read current JUnit report", text)
+        self.assertNotIn("0/0", text)
+        self.assertNotIn("Lost passes </small>None", text)
+
+    def test_inventory_limit_still_blocks_only_passing_rows(self):
+        page = self.root / "inventory.html"
+        self.review(1, "--html", page, attempts=2)
+        text = page.read_text()
+        self.assertIn("Report 1 · PASS", text)
+        self.assertIn("Pull request evidence · HOLD", text)
+        self.assertIn("retry count exceeds the limit", text)
+        self.assertNotIn("First HOLD", text)
+        self.assertNotIn("Show findings only", text)

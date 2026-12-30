@@ -51,8 +51,8 @@ def review_pr(args):
             truncate_junit=args.inject == "corrupt-junit" and number == len(runs),
         )
         reports.append(result)
-        hold |= result[0] == 1
-        missing |= result[0] == 2
+        hold |= result.code == 1
+        missing |= result.code == 2
 
     code = 1 if hold else 2 if missing else 0
     title = f"Pull request evidence · {VERDICTS[code]}"
@@ -70,13 +70,13 @@ def review_pr(args):
     if args.format == "github":
         print("Rows follow input order. Verify job IDs in CI.\n")
         print("| Report | Result | Reason |\n| ---: | --- | --- |")
-        for index, (status, reason, _) in enumerate(reports, 1):
-            print(f"| {index} | {VERDICTS[status]} | {reason} |")
+        for index, result in enumerate(reports, 1):
+            print(f"| {index} | {VERDICTS[result.code]} | {result.reason} |")
         print()
     else:
-        for index, (status, reason, details) in enumerate(reports, 1):
-            print(f"**Report {index}** {VERDICTS[status]} | {reason}")
-            for line in details:
+        for index, result in enumerate(reports, 1):
+            print(f"**Report {index}** {VERDICTS[result.code]} | {result.reason}")
+            for line in result.details:
                 print("-", line)
             print()
     print(action)
@@ -87,7 +87,15 @@ def review_pr(args):
 
         try:
             write_review(
-                args.html, title, inventory, issues, reports, action, PROVENANCE, LIMIT
+                args.html,
+                code,
+                title,
+                inventory,
+                issues,
+                reports,
+                action,
+                PROVENANCE,
+                LIMIT,
             )
         except OSError:
             print(
