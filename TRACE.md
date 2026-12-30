@@ -63,6 +63,8 @@ The rehearsals leave every original file intact. In a real incident recover the 
 
 ## Save a CI decision
 
+For CI wiring, [choose a job summary, SARIF artifact or optional PR comment](examples/workflows/README.md). All three templates use this command and preserve its blocking decisions.
+
 Use the [capture above](#capture-one-run) and the two [shell functions](#compare-the-records) in the same shell. Which run would you send back to the reviewer if every test in the **last** XML passed?
 
 ```bash

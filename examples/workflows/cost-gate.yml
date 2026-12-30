@@ -1,0 +1,42 @@
+name: Gate total cost and latency
+on:
+  workflow_call:
+    inputs:
+      attempts:
+        type: number
+        required: true
+      max_cost_increase_cents:
+        type: number
+        default: 0
+      max_latency_increase_ms:
+        type: number
+        default: 0
+      max_slowdown_ms:
+        type: number
+        default: 0
+
+permissions: {}
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: delivery-evidence-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/evidence
+      - name: Review every declared attempt
+        id: decision
+        shell: bash
+        env:
+          ATTEMPTS: ${{ inputs.attempts }}
+          COST_CENTS: ${{ inputs.max_cost_increase_cents }}
+          LATENCY_MS: ${{ inputs.max_latency_increase_ms }}
+          SLOWDOWN_MS: ${{ inputs.max_slowdown_ms }}
+        run: bash examples/workflows/review.sh cost-gate

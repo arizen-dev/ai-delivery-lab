@@ -2,6 +2,9 @@
 
 ## Unreleased · v0.7 candidate
 
+- [Three reusable Actions workflows](examples/workflows/README.md) check the same evidence, including earlier failures. They stay inactive under `examples/`. Posting a comment requires explicit opt-in.
+- [Measure the review handler](TRADEOFFS.md#measure-one-review-at-a-time) with 1,000–5,000 synthetic records. Check exact decisions and reasons before interpreting time or memory.
+
 - `review-pr --format pr-comment` writes JSON with a Markdown body. `--format sarif` writes a SARIF 2.1.0 log. Both preserve the exit decision and distinguish gaps from violations. Keep the existing default for detailed Markdown.
 - Opt in to [whole-run limits](TRACE.md#save-a-ci-decision) with `--metrics`. Without that file or the two new limits, the existing per-test timing rule is unchanged. The capture script supplies two additional JSON files with locally measured intervals.
 

@@ -1,0 +1,69 @@
+name: Review a pull request
+on:
+  workflow_call:
+    inputs:
+      attempts:
+        type: number
+        required: true
+      max_cost_increase_cents:
+        type: number
+        default: 0
+      max_latency_increase_ms:
+        type: number
+        default: 0
+      max_slowdown_ms:
+        type: number
+        default: 0
+      post_comment:
+        description: Allow one same-repository comment on the first attempt
+        type: boolean
+        default: false
+permissions: {}
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      comment: ${{ steps.decision.outputs.comment }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: delivery-evidence-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/evidence
+      - name: Review every declared attempt
+        id: decision
+        shell: bash
+        env:
+          ATTEMPTS: ${{ inputs.attempts }}
+          COST_CENTS: ${{ inputs.max_cost_increase_cents }}
+          LATENCY_MS: ${{ inputs.max_latency_increase_ms }}
+          SLOWDOWN_MS: ${{ inputs.max_slowdown_ms }}
+        run: bash examples/workflows/review.sh pr-comment
+  comment:
+    needs: review
+    if: >-
+      ${{ !cancelled() && inputs.post_comment &&
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.run_attempt == '1' && needs.review.outputs.comment != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Send just the reviewed Markdown body
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          PAYLOAD: ${{ needs.review.outputs.comment }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$PAYLOAD" | jq -ce '{body: (.body | strings | select(length > 0))}' |
+            gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --input - --silent

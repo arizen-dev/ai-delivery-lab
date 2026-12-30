@@ -1,0 +1,50 @@
+name: Archive a run-level SARIF review
+on:
+  workflow_call:
+    inputs:
+      attempts:
+        type: number
+        required: true
+      max_cost_increase_cents:
+        type: number
+        default: 0
+      max_latency_increase_ms:
+        type: number
+        default: 0
+      max_slowdown_ms:
+        type: number
+        default: 0
+
+permissions: {}
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: delivery-evidence-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/evidence
+      - name: Review every declared attempt
+        id: decision
+        shell: bash
+        env:
+          ATTEMPTS: ${{ inputs.attempts }}
+          COST_CENTS: ${{ inputs.max_cost_increase_cents }}
+          LATENCY_MS: ${{ inputs.max_latency_increase_ms }}
+          SLOWDOWN_MS: ${{ inputs.max_slowdown_ms }}
+        run: bash examples/workflows/review.sh sarif
+      - name: Keep the SARIF even when the decision blocks
+        if: ${{ !cancelled() && steps.decision.outputs.produced == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: delivery-sarif-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/review.sarif
+          if-no-files-found: error
+          retention-days: 7
