@@ -1,12 +1,12 @@
 # Engineering map · AI in software delivery
 
-[Design a delivery process](factory.md) · [Try it in 60 seconds](../README.md#try-it-in-60-seconds) · [Follow a release](../FIELD_GUIDE.md) · [Record a decision](../FIELD_GUIDE.md#team-decision-record)
+[Design a delivery process](factory.md) · [Check a release in 60 seconds](../README.md#try-it-in-60-seconds) · [Follow a release](../FIELD_GUIDE.md) · [Record a decision](../FIELD_GUIDE.md#team-decision-record)
 
 ## Ten decisions
 
 A retry turns green. Did the change work, or did the retry skip the failing test? [Inspect both reports](#d05). If the build already ran, [check the deployment](#d09) before you retry.
 
-Each question pairs a local check with a decision someone on the team owns. Run the examples from the source root on Linux with Python 3.12 and Git. D05 also needs pytest. For a test file such as `test_dispatch.py`, use `PYTHONPATH=src python3 -B -m unittest -v test_dispatch`. A green test can mean the checker correctly blocked a release.
+Each question pairs a **lab check** you can run with a **team decision** about what to do next. Run the examples from the source root on Linux with Python 3.12 and Git. D05 also needs pytest. For a test file such as `test_dispatch.py`, use `PYTHONPATH=src python3 -B -m unittest -v test_dispatch`. A green test can mean the checker correctly blocked a release.
 
 - **Leader** · [D01 Choose a baseline](#d01) → [D05 Verify independently](#d05) → [D10 Price the pilot](#d10)
 - **Builder** · [D02 Define a record](#d02) → [D04 Bound the edit](#d04) → [D06 Bind the release](#d06)
@@ -20,7 +20,7 @@ Each question pairs a local check with a decision someone on the team owns. Run 
 
 The product lead compares the same work with and without assistance.
 
-**D01-1 [Runnable in lab]**
+**D01-1 · Lab check**
 
 Blue used an assistant on 96 of 100 changes. Cost stayed at $10 per acceptance. Reviewers accepted 88 changes instead of 90. Would you expand?
 
@@ -38,7 +38,7 @@ Blue gets `STOP` at 88. In the test, raise the accepted count to 91 and leave th
 
 </details>
 
-**D01-2 [Decision guide / Blueprint]**
+**D01-2 · Team decision**
 
 Where is the team losing time or making mistakes? Compare the current process, a fixed rule and an assistant on the same jobs. Agree on the lowest acceptable result and which harms would stop the trial. Keep the rule if it meets those conditions for less. A safety incident stops the pilot even when use is high.
 
@@ -54,7 +54,7 @@ Where is the team losing time or making mistakes? Compare the current process, a
 
 The product owner and tester agree on what the importer should count.
 
-**D02-1 [Runnable in lab]**
+**D02-1 · Lab check**
 
 Two CSV files each contain 101 lines. One starts with a declared header. The other contains only data. Which fits the 100-record limit?
 
@@ -72,7 +72,7 @@ The first file has 100 data records and gets `ACCEPT`. The second has 101 and ge
 
 </details>
 
-**D02-2 [Decision guide / Blueprint]**
+**D02-2 · Team decision**
 
 Ask the owner for the schema, header convention, quoting rules and examples at the limit. Give the assistant the approved rule and sample files. Leave out customer rows and secrets. If two approved editions disagree, settle that first. Record the chosen edition in the team’s lock file.
 
@@ -88,7 +88,7 @@ Ask the owner for the schema, header convention, quoting rules and examples at t
 
 The architect decides what a model may do and what happens if it fails.
 
-**D03-1 [Runnable in lab]**
+**D03-1 · Lab check**
 
 An importer needs better error messages. Should the model that drafts them also count records? In a separate support example, what can you conclude when a refund request has no recorded action?
 
@@ -105,7 +105,7 @@ An incomplete or unrecognized action gets `REVIEW` with no score. For comparison
 
 </details>
 
-**D03-2 [Decision guide / Blueprint]**
+**D03-2 · Team decision**
 
 Let the parser count. Try a template for explanations. If policy changes often, compare a model given permitted policy text with a simpler lookup. Which protects private data, responds in time and asks for help when evidence is thin? Include review costs. Keep drafts in a sandbox, limit tools and require separate authorization to act on a customer’s behalf.
 
@@ -121,7 +121,7 @@ Let the parser count. Try a template for explanations. If policy changes often, 
 
 The code owner checks whether the patch touches a protected file.
 
-**D04-1 [Runnable in lab]**
+**D04-1 · Lab check**
 
 The patch changes `src/check`. If the diff lacks Git’s usual `a/` and `b/` prefixes, what would you miss by stripping the first directory?
 
@@ -138,7 +138,7 @@ The test expects exit 2 for the ambiguous path. Export the same change with stan
 
 </details>
 
-**D04-2 [Decision guide / Blueprint]**
+**D04-2 · Team decision**
 
 Would you edit the line yourself, accept a completion or delegate the task? For delegated work, specify the revision, allowed inputs and writable files. Isolate tools from credentials. Limit standing permission to named, reversible edits with an expiry. Stop if the task changes. An independent owner approves changes to acceptance tests.
 
@@ -154,7 +154,7 @@ Would you edit the line yourself, accept a completion or delegate the task? For 
 
 An independent test owner checks what ran before the release owner decides.
 
-**D05-1 [Runnable in lab]**
+**D05-1 · Lab check**
 
 A patch changes a protected timestamp parser. Eight selected tests pass. The baseline had 16. A separate retry passes one test. Is the change covered?
 
@@ -179,7 +179,7 @@ The three checks exit **1, 1, 0**. First, the patch touches protected code and e
 
 </details>
 
-**D05-2 [Decision guide / Blueprint]**
+**D05-2 · Team decision**
 
 Compare test names and behavior on the same revision. A different test can replace the missing one without changing the count. Keep the attempt history. Two reports copied from one run give you one observation.
 
@@ -197,7 +197,7 @@ Ask the independent test owner to confirm the required suite and any exceptions.
 
 The build owner checks that the reports and charges belong to this build.
 
-**D06-1 [Runnable in lab]**
+**D06-1 · Lab check**
 
 Two reports pass and together cost exactly the allowance. What if the run costs one more cent? What if the bill lists the reports in reverse order?
 
@@ -214,7 +214,7 @@ The exact allowance passes. An extra cent blocks the run even though both report
 
 </details>
 
-**D06-2 [Decision guide / Blueprint]**
+**D06-2 · Team decision**
 
 Pin dependency versions. Record the builder and what it put in the archive. Keep untrusted pull requests away from release credentials. Match the patch, archive and XML for every attempt before comparing cost and elapsed time. Read the exit status and findings for the whole run. File annotations alone can miss a failed check. Attach the team policy before release.
 
@@ -230,7 +230,7 @@ Pin dependency versions. Record the builder and what it put in the archive. Keep
 
 The evaluation owner checks which customer requests changed.
 
-**D07-1 [Runnable in lab]**
+**D07-1 · Lab check**
 
 The old version handled two of three requests correctly. Its replacement fixes an address reply but answers a refund request that a person should handle. Would you show it to customers?
 
@@ -247,7 +247,7 @@ Both score 2/3. The missed refund referral requires `HOLD`. Restore the referral
 
 </details>
 
-**D07-2 [Decision guide / Blueprint]**
+**D07-2 · Team decision**
 
 Agree on expected actions by risk. Keep evaluation cases out of development. Check where reviewers disagree, repeat variable outputs and compare every changed answer. After a fix, replay the failure alongside unseen controls without exposing customers. Contain any observed breach immediately, even if another record is missing.
 
@@ -263,7 +263,7 @@ Agree on expected actions by risk. Keep evaluation cases out of development. Che
 
 The release lead checks each team’s approved version and recovery record.
 
-**D08-1 [Runnable in lab]**
+**D08-1 · Lab check**
 
 Blue and Coral install the same build. Blue loses accepted work. Must Coral roll back too? What changes if only Coral’s review bill goes missing?
 
@@ -281,7 +281,7 @@ Both teams need a scan, current approval and the exact approved build. In the fi
 
 </details>
 
-**D08-2 [Decision guide / Blueprint]**
+**D08-2 · Team decision**
 
 First compare the candidate without letting it write. Then try it with a small group and a matched comparison group. Pause if you lose the comparison. A feature flag can stop new traffic while leaving queued jobs the old reader can’t open.
 
@@ -289,7 +289,7 @@ Block revoked releases. Before reverting, check that the prior procedure and rul
 
 [Test old readers](release.md#can-the-old-build-read-the-queue) · [Locate the approval check](release.md#when-can-approval-be-withdrawn)
 
-**D08-3 [Runnable in lab]** · Source checkout only
+**D08-3 · Can the procedure read the approved rule?** Run this check from the source checkout.
 
 A ticket asks a worker to publish. The catalog allows no tools and caps input at 512 bytes. Blue sets a tighter limit of 392. Can the worker publish if the procedure and rule match? Can two approved files still be incompatible?
 
@@ -312,7 +312,7 @@ The last command starts a separate simulation with 50 users. Amber stays on v1, 
 
 </details>
 
-**D08-4 [Decision guide / Blueprint]** · Who may change the rule?
+**D08-4 · Team decision** · Who may change the rule?
 
 1. The platform owner protects [catalog.json](skills/catalog.json) outside the patch. Release r7 pairs the [review procedure](skills/review-import/SKILL.md) at 2.1.0 with the [row rule](skills/row-rule.json) at 3.0.0, schema 2. Neither grants tools.
 2. The service owner selects exact versions in [team.lock.json](skills/team.lock.json) and can lower the input limit. The [change request](skills/change-request.md) names the prior and proposed pairs, reviewer, pilot, stop condition and retirement date.
@@ -320,7 +320,7 @@ The last command starts a separate simulation with 50 users. Amber stays on v1, 
 
 An older pair can still work. Stop assigning deprecated versions to new users, move existing users and retire a version when the last team leaves it. Withdraw revoked versions immediately.
 
-**D08-5 [Decision guide / Blueprint]** · Can the ticket widen Blue’s permissions?
+**D08-5 · Team decision** · Can the ticket widen Blue’s permissions?
 
 <details>
 <summary>Follow the ticket through the two checks</summary>
@@ -345,7 +345,7 @@ Checked revision · D2 file SHA-256 `a2a9d899fa38…` against `skills.py` SHA-25
 
 The on-call engineer checks the job, build, receiver receipt and charge.
 
-**D09-1 [Runnable in lab]**
+**D09-1 · Lab check**
 
 Blue’s v2 job timed out. The team now shows v1. Did the installation fail, or did someone undo it? The command starts a fresh default history.
 
@@ -362,7 +362,7 @@ The receiver installed v2 and later reversed it. Matching the original job, dige
 
 </details>
 
-**D09-2 [Decision guide / Blueprint]**
+**D09-2 · Team decision**
 
 Pause writes if the records disagree. Ask the receiver owner to reconstruct the timeline. A prior receipt can settle what happened without authorizing another job. Resolve any gaps before retrying. Give the fix an owner and test the original failure alongside an unaffected case.
 
@@ -378,9 +378,9 @@ Pause writes if the records disagree. Ask the receiver owner to reconstruct the 
 
 The engineering manager compares outcomes, costs and reviewer availability by team.
 
-**D10-1 [Runnable in lab]**
+**D10-1 · Lab check**
 
-Two trials each cost $9 per acceptance. Priority needs at least 48 acceptances and Routine needs 40. One trial splits 46 and 46. The other splits 48 and 44. Would you fund the same teams?
+Both trials cost $828 for 92 accepted jobs. Priority needs at least 48 and Routine needs 40. Each team delivers 46 in the first trial. In the second, Priority delivers 48 and Routine delivers 44. Which teams qualify in each trial?
 
 <details>
 <summary>Compare the team decisions and the combined result</summary>
@@ -395,7 +395,7 @@ Priority stops at 46 and continues at 48. Routine qualifies both times. Remove P
 
 </details>
 
-**D10-2 [Decision guide / Blueprint]**
+**D10-2 · Team decision**
 
 Give matched groups the same follow-up time. Count accepted and attempted jobs, reviewer minutes, review and rework costs, and policy failures. If a bill is missing or nobody accepted any work, leave the unit cost open. Stop on unauthorized actions or lost mandatory outcomes.
 
@@ -403,7 +403,7 @@ Check who can cover the new work. Train a second owner and have them demonstrate
 
 [D08 Recheck the prior pair](#d08) · [Compare equal-age cohorts](adoption.md#has-the-saving-survived-a-week) · [Check reviewer capacity](adoption.md#can-the-reviewer-finish)
 
-**D10-3 [Decision guide / Blueprint]** · When should a pilot owner send a change back?
+**D10-3 · Team decision** · When should a pilot owner send a change back?
 
 <details>
 <summary>Find the decision hidden by the total</summary>

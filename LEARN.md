@@ -4,6 +4,8 @@ Eight tests passed on a pull request. Last week the same service ran 16. The edi
 
 The lab makes the edit in a temporary copy. You get a real Git patch, two ZIP archives and fresh pytest reports. The change is deliberate.
 
+You’ll compare the retry with the full run to decide whether to merge or ask for another test run.
+
 Use Linux, Git and Python 3.12 with pytest installed. The reference run used pytest 9.2.0. Start at the repository root and keep one shell open. Run commands separately with automatic exit on error disabled. Here, `0` means pass, `1` means hold and `2` means more evidence is needed.
 
 [Changes since v0.5](CHANGELOG.md#migration-from-v05)

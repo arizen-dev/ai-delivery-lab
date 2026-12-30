@@ -8,11 +8,11 @@ Three guides · **[AI SDLC & Org](https://github.com/arizen-dev/ai-delivery-lab)
 
 AI Delivery Lab helps you compare a patch with the tests that actually ran. You can also check whether each team can ship the build and whether reviewers can keep up as more people use coding assistants.
 
-Check a release for two fictional teams. [Try it in 60 seconds](#try-it-in-60-seconds)
+To [investigate the green retry in five minutes](LEARN.md), compare the tests that ran with the ones the team required. Even if they all pass, can both teams ship the build? [Try it in 60 seconds](#try-it-in-60-seconds) with two fictional teams.
 
-[Inspect a real test failure](TRACE.md#review-a-real-test-only-fix) · [Ten decisions](#ten-decisions) · [Offline guide](docs/atlas.html)
+**Leads** [Decide whether to expand](docs/adoption.md) · **Builders** [Inspect a real test failure](TRACE.md#review-a-real-test-only-fix) · **Operators** [Recover after a timeout](docs/release.md#recover-after-a-timeout)
 
-The Python checks run locally. To use the offline guide, download `docs/atlas.html` and open it in your browser.
+[Ten decisions](#ten-decisions) · [Offline guide](docs/atlas.html) · All Python checks run locally.
 
 <a id="quickstart"></a>
 
@@ -80,18 +80,20 @@ mindmap
       D10 Economics governance and enablement
 ```
 
-| Stage and decision | Local evidence | Organizational decision and risk |
+**Runnable in lab** links to tests you can run locally. **Decision guide** links to the choice your team needs to make and the evidence to check.
+
+| Decision | Runnable in lab | Decision guide |
 |---|---|---|
-| [D01 Is AI warranted?](docs/map.md#d01) | D01-1 [Runnable in lab] Blue uses the assistant most and still stops. [test_pilot.py](test_pilot.py) | D01-2 [Decision guide / Blueprint] Compare a rule with the current process. Usage alone cannot justify expansion. [Open D01](docs/map.md#d01) |
-| [D02 What counts as a record?](docs/map.md#d02) | D02-1 [Runnable in lab] A header plus 100 records and 101 data rows give opposite decisions. [test_intake.py](test_intake.py) | D02-2 [Decision guide / Blueprint] Pin schema and header policy. A line count can reject valid data. [Open D02](docs/map.md#d02) |
-| [D03 Which component may vary?](docs/map.md#d03) | D03-1 [Runnable in lab] A fixed rule evaluates recorded actions and defers on missing evidence. [test_feature.py](test_feature.py) | D03-2 [Decision guide / Blueprint] Keep counting deterministic. Compare explainers before granting tools. [Open D03](docs/map.md#d03) |
-| [D04 What can the assistant change?](docs/map.md#d04) | D04-1 [Runnable in lab] An ambiguous patch prefix cannot clear a protected path. [test_change.py](test_change.py) | D04-2 [Decision guide / Blueprint] Limit write access. Reject changes that approve their own tests. [Open D04](docs/map.md#d04) |
-| [D05 Is the change covered?](docs/map.md#d05) | D05-1 [Runnable in lab] The selected suite is green. The full run fails one required test. [test_change.py](test_change.py) · [test_review_pr.py](test_review_pr.py) | D05-2 [Decision guide / Blueprint] Demand an independent baseline. A green retry cannot diagnose flakiness. [Open D05](docs/map.md#d05) |
-| [D06 Which bytes earned a pass?](docs/map.md#d06) | D06-1 [Runnable in lab] Both attempts pass. One extra cent can still hold the run. [test_review_pr.py](test_review_pr.py) | D06-2 [Decision guide / Blueprint] Bind every attempt. A quiet SARIF view can omit a run-level veto. [Open D06](docs/map.md#d06) |
-| [D07 What regressed at equal totals?](docs/map.md#d07) | D07-1 [Runnable in lab] Two correct answers out of three can hide a lost refund referral. [test_feature.py](test_feature.py) | D07-2 [Decision guide / Blueprint] Protect critical cases before averaging. A missing capture needs investigation. [Open D07](docs/map.md#d07) |
-| [D08 Can one team roll back?](docs/map.md#d08) | D08-1 [Runnable in lab] Blue returns to v1 while Coral keeps v2. D08-3 checks the procedure and rule as a pair. [test_journey.py](test_journey.py) · [test_skills.py](test_skills.py) | D08-2 [Decision guide / Blueprint] Check the prior pair and saved queue. A flag can leave incompatible state. [Open D08](docs/map.md#d08) |
-| [D09 Did deployment finish?](docs/map.md#d09) | D09-1 [Runnable in lab] A lost reply resolves without another deployment. [test_recovery.py](test_recovery.py) | D09-2 [Decision guide / Blueprint] Contain drift. A timeout alone cannot prove non-delivery. [Open D09](docs/map.md#d09) |
-| [D10 Who earns the next pilot?](docs/map.md#d10) | D10-1 [Runnable in lab] Both trials accept 92 at 82,800 cents. Priority accepts 46 or 48. [test_dispatch.py](test_dispatch.py) | D10-2 [Decision guide / Blueprint] Check each team’s floor. Pooling can hide a protected loss. [Open D10](docs/map.md#d10) |
+| [D01 Is AI worth using?](docs/map.md#d01) | Blue used the assistant on 96 of 100 changes. Reviewers accepted 88 instead of 90 at the same cost per acceptance. [test_pilot.py](test_pilot.py) | Compare the assistant with a simple rule before expanding. [Open D01](docs/map.md#d01) |
+| [D02 What counts as a record?](docs/map.md#d02) | A file with one header and 100 records passes. A file with 101 data records fails. [test_intake.py](test_intake.py) | Agree on the header rule before counting records. [Open D02](docs/map.md#d02) |
+| [D03 What can a model decide?](docs/map.md#d03) | With no record of how support handled a refund, the checker leaves the case unscored. [test_feature.py](test_feature.py) | Let the parser count records. Try the model on explanations. [Open D03](docs/map.md#d03) |
+| [D04 Which files can the assistant edit?](docs/map.md#d04) | Stripping the first directory from a patch can hide a protected file. The checker stops if the path is ambiguous. [test_change.py](test_change.py) | Keep control of protected files outside the proposed change. [Open D04](docs/map.md#d04) |
+| [D05 Did the retry cover the change?](docs/map.md#d05) | Eight selected tests pass. The full run catches a time zone error. [test_change.py](test_change.py) · [test_review_pr.py](test_review_pr.py) | Compare the names of the tests that ran with the required suite. [Open D05](docs/map.md#d05) |
+| [D06 Does the bill match this build?](docs/map.md#d06) | Both attempts pass their tests. One cent over budget still blocks the run. [test_review_pr.py](test_review_pr.py) | Match each report to the build and count the cost of every attempt. [Open D06](docs/map.md#d06) |
+| [D07 What did the average hide?](docs/map.md#d07) | The score stays at two out of three even after a refund request stops reaching a person. [test_feature.py](test_feature.py) | Check every mandatory handoff before comparing totals. [Open D07](docs/map.md#d07) |
+| [D08 Can one team roll back?](docs/map.md#d08) | Blue returns to v1 while Coral keeps v2. A separate check catches a rule the earlier procedure cannot read. [test_journey.py](test_journey.py) · [test_skills.py](test_skills.py) | Check that the old procedure and rule work together and can handle queued jobs. [Open D08](docs/map.md#d08) |
+| [D09 Did deployment finish?](docs/map.md#d09) | The receiver’s records show that Blue installed v2 and rolled back. Retrying would charge Blue twice. [test_recovery.py](test_recovery.py) | Check the original receipt before retrying. Pause writes if the records disagree. [Open D09](docs/map.md#d09) |
+| [D10 Which team should expand?](docs/map.md#d10) | Both trials cost $828 for 92 accepted jobs. Priority needs 48 accepted jobs. It falls short with 46 in the first trial and meets the minimum in the second. [test_dispatch.py](test_dispatch.py) | Check each team’s minimum before pooling results. [Open D10](docs/map.md#d10) |
 
 **When a policy exception goes missing**, [Retrieval Replay](https://github.com/arizen-dev/retrieval-replay#r10) helps locate the loss. [Agent Runtime](https://github.com/arizen-dev/agent-engineering-lab/blob/main/map.md#a07) checks whether an action already took effect. Hold the affected action while the [release owner](docs/map.md#d08) decides whether to roll back. Each lab uses its own records.
 
