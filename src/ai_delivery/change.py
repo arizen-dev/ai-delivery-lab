@@ -192,6 +192,9 @@ class Inspection:
     details: list[str]
     patch: PatchStats | None
     comparison: Comparison | None
+    digests: dict[str, str | None] = field(repr=False)
+    holds: tuple[str, ...]
+    gaps: tuple[str, ...]
 
 
 def inspect_change(
@@ -244,7 +247,7 @@ def inspect_change(
             gaps.append("the same report cannot establish two attempts")
         seen_reports.add(digests["junit"])
     prior = (
-        read("baseline JUnit report", baseline, lambda path: junit(read_text(path)))
+        read("baseline JUnit report", baseline, junit, key="baseline")
         if baseline
         else None
     )
@@ -334,7 +337,9 @@ def inspect_change(
         details.append("Binding | build identity unchecked")
     code = 1 if holds else 2 if gaps else 0
     reason = ", ".join(holds + gaps) or "observed checks passed"
-    return Inspection(code, reason, details, stats, comparison)
+    return Inspection(
+        code, reason, details, stats, comparison, digests, tuple(holds), tuple(gaps)
+    )
 
 
 def check_change(*args, **kwargs):

@@ -61,6 +61,49 @@ Open the new `review.html` offline. The patch counts apply to the change as a wh
 
 The rehearsals leave every original file intact. In a real incident recover the original records from trusted CI, check distinct job IDs and repeat the review without injection. The [binding check](ARCHITECTURE.md#review-every-attempt) cannot detect a coordinated replacement of all trusted evidence. Keep the required path policy in force. A pass here never grants permission to merge.
 
+## Save a CI decision
+
+Use the [capture above](#capture-one-run) and the two [shell functions](#compare-the-records) in the same shell. Which run would you send back to the reviewer if every test in the **last** XML passed?
+
+```bash
+retry_code=0
+attempts --format pr-comment --metrics "$r/retry-metrics.json" \
+  --max-latency-increase-ms 10000 > "$r/retry-comment.json" || retry_code=$?
+restored_code=0
+rollback --format sarif --metrics "$r/restored-metrics.json" \
+  --max-latency-increase-ms 10000 > "$r/restored.sarif" || restored_code=$?
+python3 - "$r" "$retry_code" "$restored_code" <<'PY'
+import json, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+comment = json.loads((root / "retry-comment.json").read_text())
+run = json.loads((root / "restored.sarif").read_text())["runs"][0]
+for record, code in zip((comment, run["properties"]), sys.argv[2:], strict=True):
+    if record["exit_code"] != int(code) or record["rehearsal"] is not None:
+        raise SystemExit("Stop and reconcile the records")
+    print(record["verdict"], code, [r["verdict"] for r in record["reports"]])
+PY
+```
+
+Expect `HOLD 1 ['HOLD', 'PASS']` on the retry. Its first attempt failed. The rollback should give `PASS 0 ['PASS']` on a comparable worker. Inspect any overrun before drawing a conclusion. The ten-second allowance accommodates local variation in this exercise. Choose your actual limit before the run.
+
+The comment's `body` holds the Markdown table. The other fields are local review data. SARIF records a run-level error for each violation and a warning for each evidence gap. These findings concern an entire run, so they have no invented file locations. A code viewer that requires source annotations may omit them. Read `runs[0].properties.verdict` and preserve the process exit even if the viewer shows nothing. Neither format posts a comment or uploads a file.
+
+### Measure cost and elapsed time
+
+The capture measures wall time from the first pytest launch to the last exit, including the wait between attempts. These local runs have zero external provider charges. That says nothing about machine or staff cost. Open `retry-metrics.json` for a complete example.
+
+| Record | Match to the inspected files | Required measures |
+| --- | --- | --- |
+| `baseline` | `junit_sha256` for the required suite | `cost_cents` and `latency_ns` |
+| `current` | `patch_sha256`, `artifact_sha256` and a list `junit_sha256` in supplied attempt order, last report last | Same measures over **all** attempts |
+
+Use exactly these fields and lowercase SHA-256 digests. Both measures are integers from zero through 2⁵³ − 1. Take cost in USD cents from comparable billing records. Use a single elapsed interval in nanoseconds so parallel tests do not double count time. Missing cost stays unknown. Keep this export and the attempt inventory under independent CI control. Matching bytes alone cannot establish that the issuer reported every charge or job.
+
+With `--metrics`, the allowed increases default to zero. Set `--max-cost-increase-cents` and `--max-latency-increase-ms` as needed. Equality passes. A one-cent or one-nanosecond excess holds even when the other measure is missing. The existing `--max-slowdown-ms` still checks each required test independently.
+
+Keep the process exit. A known violation or mismatched digest gives `HOLD 1`. A missing measure, missing file or invalid record alone gives `INCONCLUSIVE 2`. A comparable run inside all limits gives `PASS 0`. Invalid CLI arguments also exit 2 and may produce no JSON. Reject a missing, stale or rehearsal report before acting. A passing local review grants no merge authority.
+
 ## Review a real test-only fix
 
 Retrieval Replay’s [installed test run failed](https://github.com/arizen-dev/retrieval-replay/actions/runs/52598401898) when Python could no longer find a benchmark module. The [fix](https://github.com/arizen-dev/retrieval-replay/commit/65e481f91ab8be98db9aa351dafe835962a61b4c) changed only `tests/test_drift.py`. The [next run passed](https://github.com/arizen-dev/retrieval-replay/actions/runs/52603853331). If that test file requires its owner’s review, what does the green run settle?

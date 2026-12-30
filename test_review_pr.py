@@ -99,6 +99,24 @@ class ReviewTest(unittest.TestCase):
             self.assertFalse(run.stderr)
         self.assertNotIn("nonpublic-input", run.stdout)
         self.assertNotIn(str(self.root), run.stdout)
+        if "pr-comment" in extras or "sarif" in extras:
+            data = json.loads(run.stdout)
+            if "sarif" in extras:
+                self.assertEqual("2.1.0", data["version"])
+                (record,) = data["runs"]
+                self.assertEqual(expected, record["invocations"][0]["exitCode"])
+                rules = {r["id"] for r in record["tool"]["driver"]["rules"]}
+                self.assertEqual(rules, {r["ruleId"] for r in record["results"]})
+                self.assertEqual(expected == 0, not record["results"])
+                summary = record["properties"]
+            else:
+                summary = data
+                self.assertIn("no merge or deployment authority", summary["body"])
+            self.assertEqual(expected, summary["exit_code"])
+            self.assertEqual(
+                ("PASS", "HOLD", "INCONCLUSIVE")[expected], summary["verdict"]
+            )
+            return data
         title = "Rehearsal" if "--inject" in extras else "Pull request evidence"
         self.assertIn("## " + title, run.stdout)
         self.assertIn("distinct attempt in the protected CI history", run.stdout)
@@ -109,6 +127,138 @@ class ReviewTest(unittest.TestCase):
         self.review(0)
         self.args = self.run_files("current", "1.005000001")
         self.assertIn("duration budget exceeded", self.review(1))
+
+    def totals(self, *earlier):
+        record = json.loads(self.args[1].read_text())
+        return {
+            "baseline": {
+                "junit_sha256": hashlib.sha256(self.base.read_bytes()).hexdigest(),
+                "cost_cents": 10,
+                "latency_ns": 2000000000,
+            },
+            "current": {
+                **record,
+                "junit_sha256": [
+                    hashlib.sha256(p.read_bytes()).hexdigest()
+                    for p in (*earlier, self.args[0])
+                ],
+                "cost_cents": 12,
+                "latency_ns": 2005000000,
+            },
+        }
+
+    def budget_review(self, code, totals, *extra, fmt="pr-comment", attempts=1):
+        file = self.root / "metrics.json"
+        file.write_text(json.dumps(totals))
+        return self.review(
+            code,
+            "--format",
+            fmt,
+            "--metrics",
+            file,
+            "--max-cost-increase-cents",
+            "2",
+            "--max-latency-increase-ms",
+            "5",
+            *extra,
+            attempts=attempts,
+        )
+
+    def test_ci_comment_reuses_the_unmodified_job_summary(self):
+        comment = self.review(0, "--format", "pr-comment")
+        self.assertEqual(self.review(0, "--format", "github"), comment["body"])
+        self.assertIsNone(comment["metrics"])
+        self.assertEqual([], comment["findings"])
+        self.assertIsNone(comment["rehearsal"])
+
+    def test_ci_inclusive_boundaries_independent_overruns(self):
+        totals = self.totals()
+        observed = self.budget_review(0, totals)["metrics"]
+        self.assertEqual(2, observed["cost_cents"]["delta"])
+        self.assertEqual(5000000, observed["latency_ns"]["delta"])
+        for field in ("cost_cents", "latency_ns"):
+            totals = self.totals()
+            totals["current"][field] += 1
+            result = self.budget_review(1, totals, fmt="sarif")["runs"][0]
+            self.assertEqual([field], [f["ruleId"] for f in result["results"]])
+            self.assertEqual("error", result["results"][0]["level"])
+
+    def test_ci_invalid_values_and_known_failure_precedence(self):
+        totals = self.totals()
+        for invalid in (False, 1.0, -1, "12", 2**53, None):
+            totals["current"]["cost_cents"] = invalid
+            result = self.budget_review(2, totals)
+            self.assertNotIn("cost_cents", result["metrics"])
+        totals["current"]["latency_ns"] += 1
+        result = self.budget_review(1, totals, fmt="sarif")["runs"][0]
+        self.assertEqual({"error", "warning"}, {f["level"] for f in result["results"]})
+
+    def test_ci_earlier_attempts_bound_in_order_and_charged_together(self):
+        first = self.run_files("earlier", "1.001")
+        args = ("--earlier", *first, "--max-retries", "1")
+        totals = self.totals(first[0])
+        self.budget_review(0, totals, *args, attempts=2, fmt="sarif")
+        totals["current"]["cost_cents"] += 1
+        result = self.budget_review(1, totals, *args, attempts=2)
+        self.assertEqual(["PASS", "PASS"], [r["verdict"] for r in result["reports"]])
+        self.assertIn("Total cost", result["body"])
+        totals["current"]["junit_sha256"].reverse()
+        wrong = self.budget_review(1, totals, *args, attempts=2)
+        self.assertEqual("metrics-binding", wrong["findings"][0]["rule"])
+        self.assertEqual({}, wrong["metrics"])
+
+    def test_ci_metrics_require_exact_inputs(self):
+        for side, field in (
+            ("current", "patch_sha256"),
+            ("current", "artifact_sha256"),
+            ("baseline", "junit_sha256"),
+        ):
+            totals = self.totals()
+            totals[side][field] = "0" * 64
+            self.assertIn("digest", self.budget_review(1, totals)["body"])
+        totals = self.totals()
+        totals["current"]["junit_sha256"] = []
+        self.budget_review(2, totals)
+        totals = self.totals()
+        totals["baseline"]["nonpublic-input"] = 0
+        self.budget_review(2, totals)
+
+    def test_ci_missing_record_and_bad_json_are_never_free(self):
+        self.review(2, "--format", "pr-comment", "--max-cost-increase-cents", "0")
+        file = self.root / "missing.json"
+        self.review(2, "--format", "sarif", "--metrics", file)
+        file.write_text('{"baseline": {}, "baseline": {}}')
+        self.review(2, "--format", "pr-comment", "--metrics", file)
+        failure = self.review(
+            1, "--format", "sarif", "--metrics", file, "--protect", "file"
+        )
+        self.assertEqual(
+            ["error", "warning"], [f["level"] for f in failure["runs"][0]["results"]]
+        )
+
+    def test_ci_markdown_and_html_explain_zero_default_and_rehearsal(self):
+        file = self.root / "cost.json"
+        file.write_text(json.dumps(self.totals()))
+        page = self.root / "cost.html"
+        out = self.review(1, "--metrics", file, "--html", page)
+        for report in (out, page.read_text()):
+            self.assertIn("Total cost (USD cents) increased by 2", report)
+            self.assertIn("Elapsed time (ns) increased by 5000000", report)
+        result = self.review(1, "--format", "pr-comment", "--inject", "corrupt-junit")
+        self.assertEqual("corrupt-junit", result["rehearsal"])
+        self.assertIn("Rehearsal", result["body"])
+
+    def test_ci_failed_html_never_exports_a_false_success(self):
+        opts = ("--html", self.artifact)
+        result = self.review(2, *opts, "--format", "pr-comment", file_error=True)
+        self.assertIn("INCONCLUSIVE", result["body"])
+        result = self.review(
+            1, *opts, "--format", "sarif", "--protect", "file", file_error=True
+        )
+        self.assertIn(
+            "html-output", {r["ruleId"] for r in result["runs"][0]["results"]}
+        )
+        self.assertEqual("nonpublic-input\nnew content\n", self.artifact.read_text())
 
     def test_missing_and_copied_observations(self):
         self.assertIn("CI inventory", self.review(2, "--max-retries", "1", attempts=2))

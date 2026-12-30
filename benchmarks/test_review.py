@@ -73,6 +73,19 @@ def test_review(reports):
     assert names["first"] == names["retry"] == names["retry-baseline"]
     assert names["selected"] < names["full"] == names["baseline"]
     assert names["restored"] == names["baseline"]
+    for base, ordered, diff, archive in (
+        ("retry-baseline", ["first", "retry"], "change.patch", "build.zip"),
+        ("baseline", ["restored"], "rollback.patch", "baseline.zip"),
+    ):
+        data = json.loads((out / f"{ordered[-1]}-metrics.json").read_text())
+        assert data["baseline"]["junit_sha256"] == digest(f"{base}.xml")
+        current = data["current"]
+        assert current["junit_sha256"] == [digest(f"{name}.xml") for name in ordered]
+        assert current["patch_sha256"] == digest(diff)
+        assert current["artifact_sha256"] == digest(archive)
+        for values in data.values():
+            assert values["cost_cents"] == 0
+            assert type(values["latency_ns"]) is int and values["latency_ns"] > 0
     assert (out / "restored.log").read_text().splitlines()[-1].startswith("PASS |")
     assert summary["tests_saved"] == len(names["full"] - names["selected"])
     prior = digest("summary.json")
@@ -96,7 +109,7 @@ def test_actions_summary(reports):
 
     before = snapshot()
 
-    def review(last, *options):
+    def review(last, *options, fmt="github"):
         restored = last == "restored"
         result = subprocess.run(
             [
@@ -108,7 +121,7 @@ def test_actions_summary(reports):
                 reports / ("rollback.patch" if restored else "change.patch"),
                 reports / f"{last}.xml",
                 "--format",
-                "github",
+                fmt,
                 "--binding",
                 reports / f"{last}.json",
                 "--baseline",
@@ -130,11 +143,12 @@ def test_actions_summary(reports):
             timeout=15,
         )
         assert not result.stderr, result.stderr
-        assert "| Report | Result | Reason |" in result.stdout
+        if fmt != "sarif":
+            assert "| Report | Result | Reason |" in result.stdout
+            assert "no merge or deployment authority" in result.stdout
         assert str(reports) not in result.stdout
         assert "test_git_merge_trailers" not in result.stdout
         assert "No module named" not in result.stdout
-        assert "no merge or deployment authority" in result.stdout
         return result
 
     both = review("retry", "--earlier", reports / "first.xml", reports / "first.json")
@@ -152,6 +166,32 @@ def test_actions_summary(reports):
     assert restored.returncode == 0
     assert restored.stdout.startswith("## Pull request evidence · PASS")
     assert "| 1 | PASS |" in restored.stdout
+
+    metrics = (
+        "--metrics",
+        reports / "restored-metrics.json",
+        "--max-latency-increase-ms",
+        "10000",
+    )
+    sarif = review("restored", *metrics, fmt="sarif")
+    assert sarif.returncode == 0
+    run = json.loads(sarif.stdout)["runs"][0]
+    assert run["results"] == []
+    assert run["properties"]["metrics"]["cost_cents"]["delta"] == 0
+    retry = review(
+        "retry",
+        "--earlier",
+        reports / "first.xml",
+        reports / "first.json",
+        "--metrics",
+        reports / "retry-metrics.json",
+        fmt="pr-comment",
+    )
+    assert retry.returncode == 1
+    record = json.loads(retry.stdout)
+    assert record["verdict"] == "HOLD"
+    assert record["metrics"]["latency_ns"]["current"] > 0
+    assert [r["verdict"] for r in record["reports"]] == ["HOLD", "PASS"]
 
     damaged = review("restored", "--inject", "corrupt-junit")
     assert damaged.returncode == 1

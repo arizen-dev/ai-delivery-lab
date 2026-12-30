@@ -6,6 +6,8 @@ A practical guide to building a team delivery process and reviewing AI-assisted 
 
 [Inspect the first failure beside a green retry](TRACE.md#compare-the-records) in an offline report. Or [replay a real test-only fix](TRACE.md#review-a-real-test-only-fix) to see why four passing tests can still require a code owner.
 
+[Save a PR comment or SARIF file](TRACE.md#save-a-ci-decision) and check what the whole run cost, including retries. The CLI writes to stdout and contacts no code host.
+
 **Did CI test this build and keep the required tests?** [Check the patch, JUnit report and approved artifact together](ARCHITECTURE.md#check-the-exact-build). A rebuilt package can contain a different policy even when the source and green test count stay the same. [When a plain CI check suffices](TRADEOFFS.md).
 
 **Can reviewers keep up? Can each team ship this build?** Audit a local pull request export and check release receipts against each team’s approved skill versions. Both commands run offline and leave your systems unchanged.

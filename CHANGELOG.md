@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased · v0.7 candidate
+
+- `review-pr --format pr-comment` writes JSON with a Markdown body. `--format sarif` writes a SARIF 2.1.0 log. Both preserve the exit decision and distinguish gaps from violations. Keep the existing default for detailed Markdown.
+- Opt in to [whole-run limits](TRACE.md#save-a-ci-decision) with `--metrics`. Without that file or the two new limits, the existing per-test timing rule is unchanged. The capture script supplies two additional JSON files with locally measured intervals.
+
 ## Unreleased · v0.6 candidate
 
 A green retry can hide a failure. `ai-delivery review-pr` can now show each report alongside the decision for the whole change. The [local walkthrough](LEARN.md#summarize-the-attempts-in-github-actions) uses a Git patch, a built archive and JUnit reports from pytest.

@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from time import perf_counter_ns
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile, ZipInfo
 
@@ -88,6 +89,7 @@ def run(out, *, monorepo=False):
         patch = out / "change.patch"
         build = out / "baseline.zip"
         runs = {}
+        windows = {}
 
         def suite(name, tests, *, missing=False, fails=False, baseline=None):
             # Each attempt gets its own unpacked tree, with identical archived bytes.
@@ -101,6 +103,7 @@ def run(out, *, monorepo=False):
                 # but outside that search path for this attempt only.
                 (case / "src/ai_delivery").rename(case / "unmounted")
             xml = out / f"{name}.xml"
+            started = perf_counter_ns()
             command(
                 case,
                 sys.executable,
@@ -117,6 +120,7 @@ def run(out, *, monorepo=False):
                 *tests,
                 expected=int(fails),
             )
+            windows[name] = (started, perf_counter_ns())
             cases = results(xml)
             failed = sorted(key for key, passed in cases.items() if not passed)
             if bool(failed) != fails or (
@@ -218,6 +222,32 @@ def run(out, *, monorepo=False):
             "hidden_failures": len(runs["first"]["failures"]),
         }
         save(out / "summary.json", summary)
+        # Bound the entire retry interval, including time between processes.
+        # Both exercises use local CPU and zero paid provider calls.
+        for base, attempts, diff, archive in (
+            ("retry-baseline", ["first", "retry"], "change.patch", "build.zip"),
+            ("baseline", ["restored"], "rollback.patch", "baseline.zip"),
+        ):
+            save(
+                out / f"{attempts[-1]}-metrics.json",
+                {
+                    "baseline": {
+                        "junit_sha256": digest(out / f"{base}.xml"),
+                        "latency_ns": windows[base][1] - windows[base][0],
+                        "cost_cents": 0,
+                    },
+                    "current": {
+                        "patch_sha256": digest(out / diff),
+                        "artifact_sha256": digest(out / archive),
+                        "junit_sha256": [
+                            digest(out / f"{name}.xml") for name in attempts
+                        ],
+                        "latency_ns": windows[attempts[-1]][1]
+                        - windows[attempts[0]][0],
+                        "cost_cents": 0,
+                    },
+                },
+            )
         print(
             "Retry | first HOLD (package unavailable), retry PASS | same build and selection | hidden failures 1"
         )

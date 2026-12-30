@@ -69,9 +69,9 @@ def main():
     )
     review.add_argument(
         "--format",
-        choices=("markdown", "github"),
+        choices=("markdown", "github", "pr-comment", "sarif"),
         default="markdown",
-        help="default detailed Markdown or a GitHub Actions job summary on stdout",
+        help="detailed Markdown, job summary, PR comment JSON or SARIF 2.1.0",
     )
     review.add_argument(
         "--html",
@@ -120,9 +120,28 @@ def main():
         required=True,
         help="maximum increase per required test",
     )
+    review.add_argument(
+        "--metrics",
+        type=Path,
+        help="trusted baseline and whole-run cost and latency JSON",
+    )
+    review.add_argument(
+        "--max-cost-increase-cents",
+        type=int,
+        help="allowed increase in total USD cents with --metrics (default 0)",
+    )
+    review.add_argument(
+        "--max-latency-increase-ms",
+        type=int,
+        help="allowed increase in elapsed milliseconds with --metrics (default 0)",
+    )
     args = parser.parse_args()
     if args.command == "review-pr" and (
-        args.attempts < 1 or args.max_retries < 0 or args.max_slowdown_ms < 0
+        args.attempts < 1
+        or args.max_retries < 0
+        or args.max_slowdown_ms < 0
+        or (args.max_cost_increase_cents or 0) < 0
+        or (args.max_latency_increase_ms or 0) < 0
     ):
         parser.error("supply a positive attempt count and nonnegative budgets")
     if (
