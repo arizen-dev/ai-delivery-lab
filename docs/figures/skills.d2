@@ -1,0 +1,75 @@
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 10
+  }
+}
+style.fill: "#FFFFFF"
+classes: {
+  step: {
+    width: 364
+    height: 110
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#3D739C"
+      font-color: "#193A53"
+      font-size: 22
+      border-radius: 9
+      stroke-width: 2
+    }
+  }
+  lead: {
+    width: 364
+    height: 110
+    style: {
+      fill: "#102C40"
+      stroke: "#102C40"
+      font-color: "#FFFFFF"
+      font-size: 22
+      border-radius: 9
+      bold: true
+    }
+  }
+}
+grid-columns: 1
+grid-gap: 22
+check: "" {
+  direction: down
+  style: {
+    fill: "#F5FAFC"
+    stroke: "#C0D4DF"
+    border-radius: 12
+  }
+  catalog: "1   Platform owner · catalog r7\nProcedure + rule digests\nSchema 2 · 512 B · no tools" {class: lead}
+  lock: "2   Blue · exact versions\nProcedure 2.1.0 + rule 3.0.0\n392 B · no tools" {class: step}
+  ticket: "3   Worker · task data only\nTicket asks to publish.\nIt cannot grant permission." {
+    class: step
+    style: {
+      stroke-dash: 5
+      fill: "#FFF2D7"
+      stroke: "#936016"
+      font-color: "#653D06"
+    }
+  }
+  check: "Check the approved pair\nVerify digests and schema.\n239 + 76 + 75 + 2 = 392 B" {class: step}
+  decision: "392 B fits · eligible only\n391 B limit or drift · HOLD\nMissing proof · pause\nLeave all pins unchanged." {
+    class: step
+    height: 144
+    style: {
+      fill: "#E0F4EF"
+      stroke: "#147660"
+      font-color: "#124F44"
+    }
+  }
+  catalog -> lock -> ticket -> check -> decision
+  (* -> *)[*].style.stroke: "#25445C"
+}
+other: "Separate rollout simulation\nBlue returns to v1.\nCoral, Jade and Violet keep v2.\nAmber stays on v1." {
+  class: step
+  height: 142
+  style: {
+    fill: "#EDE9FB"
+    stroke: "#775CB8"
+    font-color: "#493584"
+  }
+}

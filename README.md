@@ -1,6 +1,36 @@
-# AI Delivery Lab
+**[AI SDLC & Org](https://github.com/arizen-dev/ai-delivery-lab)** ↔ [RAG & Evidence](https://github.com/arizen-dev/retrieval-replay) ↔ [Agent Runtime](https://github.com/arizen-dev/agent-engineering-lab)
 
-A practical guide to building a team delivery process and reviewing AI-assisted changes.
+<a id="ai-delivery-lab"></a>
+
+# AI-Assisted Software Delivery
+
+**Decide what a team can ship and when to expand.**
+
+**Eight checks passed. Would you merge?**
+
+A contributor changed the protected timestamp parser.<br>
+The previous build passed 16 required tests.
+
+[Inspect the patch and reports](LEARN.md#level-1-basic) · [Decide who can release](docs/map.md#d05) · [Price the pilot](docs/map.md#d10)
+
+<details>
+<summary>Reveal the evidence and next step</summary>
+
+Hold the change. Eight required results are unaccounted for. The full run fails one of 16 tests. The parser reports five hours for a four-hour interval, so an on-time review could look late. Ask the code owner for an independent review. Restore the build and run the suite again. A fresh 16/16 clears this check alone.
+
+Who can vouch for the required tests if the same runner supplied the patch and its baseline? Ask the independent test owner for the approved list and the release owner for authorization. Matching files alone cannot establish either.
+
+</details>
+
+[Quickstart](#quickstart) · [Ten decisions](#ten-decisions) · [Download the offline atlas](docs/atlas.html) · [Design a delivery process](docs/factory.md)
+
+On GitHub, choose **Download raw file** and open the saved HTML locally. The examples use synthetic data. The team owns its policy versions, pilot outcomes and rollback.
+
+**Local reproduction → supervised pilot → wider rollout.** First reproduce the failure and repair. A pilot needs an accountable reviewer and a tested way back. Expand only with matched cohorts, stable acceptance and enough qualified reviewers. Compare total cents, including review and rework, per accepted outcome at equal follow-up. Leave missing costs and zero denominators unscored.
+
+A coding assistant can help change an importer (D02–D06). A product can call a model to explain a rejected import (D07–D09). A team can do either or both.
+
+## Quickstart
 
 [Try a five-minute pull request review](LEARN.md). Compare a retry with a full run, verify a rollback and [summarize the attempts for GitHub Actions](LEARN.md#summarize-the-attempts-in-github-actions).
 
@@ -30,6 +60,53 @@ The reviewer handled two distinct PRs. That fits the ceiling exactly. The assist
 Returns can ship under the supplied rule. Orders requires review skill `v3` and its receipt shows `v4`. The combined check prints `HOLD` and exits 1. Change the build inputs for Orders and obtain fresh evidence for that exact bundle before trying again. A green check for Returns cannot clear Orders.
 
 </details>
+
+## Ten decisions
+
+Choose a route or start at the decision you own. Each link opens a prediction, a local test and the change that would reverse the result.
+
+- **Leader** · [D01 Choose a baseline](docs/map.md#d01) → [D05 Verify independently](docs/map.md#d05) → [D10 Price the pilot](docs/map.md#d10)
+- **Builder** · [D02 Define a record](docs/map.md#d02) → [D04 Bound the edit](docs/map.md#d04) → [D06 Bind the release](docs/map.md#d06)
+- **Operator** · [D07 Evaluate a feature](docs/map.md#d07) → [D08 Roll back one team](docs/map.md#d08) → [D09 Resolve a timeout](docs/map.md#d09)
+
+```mermaid
+mindmap
+  root((May this team ship))
+    Frame
+      D01 Strategy and triage
+      D02 Requirements and context
+      D03 Architecture and selection
+    Change
+      D04 Assisted development
+      D05 Independent verification
+      D06 Build and release gates
+    Operate
+      D07 Feature evaluation
+      D08 Skills and progressive rollout
+      D09 Incident recovery
+    Expand
+      D10 Economics governance and enablement
+```
+
+- **Frame** · [D01 Choose a baseline](docs/map.md#d01) → [D02 Define a record](docs/map.md#d02) → [D03 Choose the component](docs/map.md#d03)
+- **Change** · [D04 Bound the edit](docs/map.md#d04) → [D05 Verify independently](docs/map.md#d05) → [D06 Bind the release](docs/map.md#d06)
+- **Operate** · [D07 Evaluate a feature](docs/map.md#d07) → [D08 Roll back one team](docs/map.md#d08) → [D09 Resolve a timeout](docs/map.md#d09)
+- **Expand** · [D10 Price the pilot](docs/map.md#d10)
+
+| Stage and decision | Local evidence | Organizational decision and risk |
+|---|---|---|
+| [D01 Is AI warranted?](docs/map.md#d01) | D01-1 [Runnable in lab] Blue uses the assistant most and still stops. [test_pilot.py](test_pilot.py) | D01-2 [Decision guide / Blueprint] Compare a rule with the current process. Usage alone cannot justify expansion. [Open D01](docs/map.md#d01) |
+| [D02 What counts as a record?](docs/map.md#d02) | D02-1 [Runnable in lab] A header plus 100 records and 101 data rows give opposite decisions. [test_intake.py](test_intake.py) | D02-2 [Decision guide / Blueprint] Pin schema and header policy. A line count can reject valid data. [Open D02](docs/map.md#d02) |
+| [D03 Which component may vary?](docs/map.md#d03) | D03-1 [Runnable in lab] A fixed rule evaluates recorded actions and defers on missing evidence. [test_feature.py](test_feature.py) | D03-2 [Decision guide / Blueprint] Keep counting deterministic. Compare explainers before granting tools. [Open D03](docs/map.md#d03) |
+| [D04 What can the assistant change?](docs/map.md#d04) | D04-1 [Runnable in lab] An ambiguous patch prefix cannot clear a protected path. [test_change.py](test_change.py) | D04-2 [Decision guide / Blueprint] Limit write access. Reject changes that approve their own tests. [Open D04](docs/map.md#d04) |
+| [D05 Is the change covered?](docs/map.md#d05) | D05-1 [Runnable in lab] The selected suite is green. The full run fails one required test. [test_change.py](test_change.py) · [test_review_pr.py](test_review_pr.py) | D05-2 [Decision guide / Blueprint] Demand an independent baseline. A green retry cannot diagnose flakiness. [Open D05](docs/map.md#d05) |
+| [D06 Which bytes earned a pass?](docs/map.md#d06) | D06-1 [Runnable in lab] Both attempts pass. One extra cent can still hold the run. [test_review_pr.py](test_review_pr.py) | D06-2 [Decision guide / Blueprint] Bind every attempt. A quiet SARIF view can omit a run-level veto. [Open D06](docs/map.md#d06) |
+| [D07 What regressed at equal totals?](docs/map.md#d07) | D07-1 [Runnable in lab] Two correct answers out of three can hide a lost refund referral. [test_feature.py](test_feature.py) | D07-2 [Decision guide / Blueprint] Protect critical cases before averaging. A missing capture needs investigation. [Open D07](docs/map.md#d07) |
+| [D08 Can one team roll back?](docs/map.md#d08) | D08-1 [Runnable in lab] Blue returns to v1 while Coral keeps v2. D08-3 checks the procedure and rule as a pair. [test_journey.py](test_journey.py) · [test_skills.py](test_skills.py) | D08-2 [Decision guide / Blueprint] Check the prior pair and saved queue. A flag can leave incompatible state. [Open D08](docs/map.md#d08) |
+| [D09 Did deployment finish?](docs/map.md#d09) | D09-1 [Runnable in lab] A lost reply resolves without another deployment. [test_recovery.py](test_recovery.py) | D09-2 [Decision guide / Blueprint] Contain drift. A timeout alone cannot prove non-delivery. [Open D09](docs/map.md#d09) |
+| [D10 Who earns the next pilot?](docs/map.md#d10) | D10-1 [Runnable in lab] Both trials accept 92 at 82,800 cents. Priority accepts 46 or 48. [test_dispatch.py](test_dispatch.py) | D10-2 [Decision guide / Blueprint] Check each team’s floor. Pooling can hide a protected loss. [Open D10](docs/map.md#d10) |
+
+**One missing exception, three decisions.** [Retrieval Replay](https://github.com/arizen-dev/retrieval-replay#r10) locates the missing evidence. [Agent Runtime](https://github.com/arizen-dev/agent-engineering-lab/blob/main/map.md#a07) checks the receiver before another write. The operator withholds the affected action. [Delivery](docs/map.md#d08) decides whether to reverse the release. Each example uses separate evidence.
 
 ## Use your own records
 

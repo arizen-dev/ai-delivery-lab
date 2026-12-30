@@ -1,0 +1,14 @@
+{
+  "release": "r7",
+  "max_context_bytes": 512,
+  "tools": [],
+  "skill": {
+    "id": "review-import", "version": "2.1.0", "file": "review-import/SKILL.md",
+    "sha256": "d3e768205d66ae8a716471c79d6918c0dc3848e696be5f23afd4fceadcadf70e",
+    "accepts_kb_schema": [2]
+  },
+  "knowledge": {
+    "id": "row-limit", "version": "3.0.0", "file": "row-rule.json",
+    "sha256": "a4e244aa5c5fbf102e30d73ebb7253ae449cb32efcadb15a2c1258dfadc65c5c"
+  }
+}

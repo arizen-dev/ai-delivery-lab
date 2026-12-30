@@ -1,0 +1,5 @@
+{
+  "team": "blue", "release": "r7",
+  "skill": "review-import@2.1.0", "knowledge": "row-limit@3.0.0",
+  "max_context_bytes": 392, "tools": []
+}

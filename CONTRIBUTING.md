@@ -28,3 +28,17 @@ d2 --layout=elk --elk-nodeNodeBetweenLayers=35 --scale=1 docs/figures/release.d2
 ```
 
 Submit source and PNG together. Read the arrows at phone width on light and dark backgrounds. With images off, check that the text still tells the reader when to withhold a retry.
+
+For [team permissions](docs/map.md#d08) and [the pilot decision](docs/map.md#d10), use D2 0.7.1 with bundled ELK from the repository root.
+
+```sh
+d2 --version
+for src in docs/figures/skills.d2 docs/figures/improvement.d2; do
+  d2 validate "$src" &&
+    d2 --layout=elk --elk-nodeNodeBetweenLayers=35 --scale=1 "$src" "${src%.d2}.png" || exit 1
+done
+```
+
+Compare the first drawing with `python3 -ESB -m unittest -v test_skills`. Check the second against the retry evidence in [test_review_pr.py](test_review_pr.py) and the two allocations in [test_dispatch.py](test_dispatch.py). Keep the 392-byte eligibility check separate from team rollout and permission to act.
+
+Use [the map](docs/map.md#ten-decisions) as the source for the [offline atlas](docs/atlas.html). Update the matching question, command, result, paths and limit together, including embedded figures. Keep the stage IDs stable. Open the saved file without a network connection. Check the example at phone width, with scripts disabled and in print. An operator searching for `refund` should reach D07 before opening the answer.

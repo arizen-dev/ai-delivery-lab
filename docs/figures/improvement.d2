@@ -1,0 +1,66 @@
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 10
+  }
+}
+style.fill: "#FFFFFF"
+classes: {
+  step: {
+    width: 364
+    height: 110
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#3D739C"
+      font-color: "#193A53"
+      font-size: 22
+      border-radius: 9
+      stroke-width: 2
+    }
+  }
+  lead: {
+    width: 364
+    height: 110
+    style: {
+      fill: "#102C40"
+      stroke: "#102C40"
+      font-color: "#FFFFFF"
+      font-size: 22
+      border-radius: 9
+      bold: true
+    }
+  }
+}
+direction: down
+incident: "1   Incident owner\nA green retry hid a failure.\nKeep both test reports." {class: lead}
+review: "2   Independent reviewer\nFreeze the build and require\nboth attempts in one test.\ntest_review_pr.py" {class: step; height: 144}
+approval: "3   Release owner\nCheck the approved pair.\nA mismatch blocks the pilot.\ntest_skills.py" {
+  class: step
+  height: 144
+  style: {
+    fill: "#FFF2D7"
+    stroke: "#936016"
+    font-color: "#653D06"
+    stroke-dash: 5
+  }
+}
+pilot: "4   Pilot owner\nCompare equal windows.\nInclude review and rework.\ntest_dispatch.py" {class: step; height: 144}
+price: "Both trials · 92 accepted\n82,800 cents ÷ 92 = 900 each\nPriority needs 48." {
+  class: step
+  style: {
+    fill: "#EDE9FB"
+    stroke: "#775CB8"
+    font-color: "#493584"
+  }
+}
+outcome: "46 · stop and recheck\nthe prior pair before reversal\n48 · eligible for review\n48, cost unknown · pause" {
+  class: step
+  height: 146
+  style: {
+    fill: "#E0F4EF"
+    stroke: "#147660"
+    font-color: "#124F44"
+  }
+}
+incident -> review -> approval -> pilot -> price -> outcome
+(* -> *)[*].style.stroke: "#25445C"
