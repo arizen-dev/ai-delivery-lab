@@ -248,6 +248,23 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual("corrupt-junit", result["rehearsal"])
         self.assertIn("Rehearsal", result["body"])
 
+    def test_failed_html_updates_text_heading_and_next_step(self):
+        opts = ("--html", self.artifact)
+        original = self.artifact.read_bytes()
+        for fmt in ((), ("--format", "github")):
+            for code, extra, verdict, action in (
+                (2, (), "INCONCLUSIVE", "Reconcile the missing evidence"),
+                (1, ("--protect", "file"), "HOLD", "Investigate the listed failure"),
+            ):
+                with self.subTest(fmt=fmt, verdict=verdict):
+                    body = self.review(code, *opts, *fmt, *extra, file_error=True)
+                    self.assertEqual(
+                        body.splitlines()[0], f"## Pull request evidence · {verdict}"
+                    )
+                    self.assertIn("No complete HTML report.", body)
+                    self.assertIn("Pause the merge. " + action, body)
+                    self.assertEqual(original, self.artifact.read_bytes())
+
     def test_ci_failed_html_never_exports_a_false_success(self):
         opts = ("--html", self.artifact)
         result = self.review(2, *opts, "--format", "pr-comment", file_error=True)
@@ -308,7 +325,10 @@ class ReviewTest(unittest.TestCase):
             prefix=("prlimit", "--fsize=512", "--"),
             file_error=True,
         )
-        self.assertIn("Pull request evidence · PASS", output)
+        self.assertEqual(
+            output.splitlines()[0], "## Pull request evidence · INCONCLUSIVE"
+        )
+        self.assertIn("**Report 1** PASS |", output)
         self.assertEqual(before, set(self.root.iterdir()))
         self.review(0, "--html", page)
         self.assertTrue(page.read_bytes().rstrip().endswith(b"</html>"))

@@ -103,9 +103,8 @@ def review_pr(args):
             # Output trouble cannot erase a known failed check.
             code = code or 2
             findings.append(Finding("html-output", 2, message))
-            if args.format in ("pr-comment", "sarif"):
-                issues.append(message)
-                title, action = heading(args.inject, code)
+            issues.append(message)
+            title, action = heading(args.inject, code)
 
     if args.format in ("pr-comment", "sarif"):
         body = markdown(title, action, inventory, issues, reports, True)
