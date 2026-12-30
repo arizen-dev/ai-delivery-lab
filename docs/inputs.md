@@ -19,7 +19,9 @@ Export merged pull requests from one repository over the same period for both gr
 
 Unclassified PRs count toward load. Reviewer names match regardless of case. A missing author or state removes that PR from the rework denominator. An incomplete row or missing group gives an inconclusive result unless a reviewer already exceeds the ceiling.
 
-**A comment counts as work.** Someone who only commented on a pull request still handled it. A passing load check tells you nothing about whether that person approved the change. Check approvals separately. The ceiling counts distinct PRs per reviewer in this window. To estimate staffing, compare similar changes, hours and schedules.
+**Whose work did you count?** The command counts distinct PRs per review login, including `COMMENTED` reviews by the author or a bot. With a ceiling of two, one author commenting on all three of their PRs triggers `HOLD`. So does one bot commenting on all three. If one independent reviewer handles two PRs and another handles the third, the load check passes. A comment alone does not establish approval.
+
+For a staffing estimate, keep the raw result. In a separate copy, verify account identities against the team roster and compare each reviewer with the PR author. A login suffix cannot establish who acted. Retain reviews by confirmed people other than the author and rerun the same command over the same PRs and period. Flag unresolved identities and missing pages as unknown. Use an empty list only when the complete history confirms zero qualifying reviews.
 
 ### Export from Git
 

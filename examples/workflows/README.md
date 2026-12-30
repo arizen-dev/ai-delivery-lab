@@ -10,6 +10,16 @@ A green retry can hide the first failure. Give the reviewer both results in the 
 
 Choose the cost gate if the summary is enough. Use SARIF to keep a machine-readable record of the run. The file has no source locations and the template archives it without requesting code scanning access.
 
+**Which files need an owner’s review?** All three templates call [review.sh](review.sh) without a protected path. A patch can pass all 16 tests and change a file you meant to block. In the reviewed base-branch copy of `review.sh`, add this line immediately before `--max-retries` in the `review-pr` command.
+
+```bash
+    --protect src/ai_delivery/inputs.py \
+```
+
+Check the same passing rollback with and without that line. A patch touching exactly `src/ai_delivery/inputs.py` should switch from `PASS` (0) to `HOLD` (1) with `protected file changed`. Protecting only `fixtures/data.txt` should leave it green. For the [monorepo example](../../TRACE.md#capture-one-run), include the full `services/review/` prefix.
+
+Keep the path list under base-branch review, outside PR-supplied evidence. The flag checks the patch. Enforce required checks and owner approvals separately in branch protection.
+
 ## Connect a trusted producer
 
 1. Put the chosen YAML in `.github/workflows/` on the protected base branch. Keep [review.sh](review.sh) at `examples/workflows/review.sh` and the matching `src/ai_delivery/` package at the root. The templates use Bash, Python 3.12, Git and jq on Ubuntu 24.04. They need no package install.
