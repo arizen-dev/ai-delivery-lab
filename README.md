@@ -1,4 +1,4 @@
-**[AI SDLC & Org](https://github.com/arizen-dev/ai-delivery-lab)** ↔ [RAG & Evidence](https://github.com/arizen-dev/retrieval-replay) ↔ [Agent Runtime](https://github.com/arizen-dev/agent-engineering-lab)
+Three guides · **[AI SDLC & Org](https://github.com/arizen-dev/ai-delivery-lab)** ↔ [RAG & Evidence](https://github.com/arizen-dev/retrieval-replay) ↔ [Agent Runtime](https://github.com/arizen-dev/agent-engineering-lab)
 
 <a id="ai-delivery-lab"></a>
 
@@ -8,9 +8,11 @@
 
 AI Delivery Lab helps you compare a patch with the tests that actually ran. You can also check whether each team can ship the build and whether reviewers can keep up as more people use coding assistants.
 
-[Try it in 60 seconds](#try-it-in-60-seconds) · [Inspect a real test failure](TRACE.md#review-a-real-test-only-fix) · [Ten decisions](#ten-decisions) · [Offline atlas](docs/atlas.html)
+Check a release for two fictional teams. [Try it in 60 seconds](#try-it-in-60-seconds)
 
-The Python checks run locally. The first example uses fictional teams. To explore the atlas, download the raw HTML file and open it in a browser.
+[Inspect a real test failure](TRACE.md#review-a-real-test-only-fix) · [Ten decisions](#ten-decisions) · [Offline guide](docs/atlas.html)
+
+The Python checks run locally. To use the offline guide, download `docs/atlas.html` and open it in your browser.
 
 <a id="quickstart"></a>
 
@@ -57,7 +59,7 @@ One reviewer handled two distinct pull requests, exactly at the limit. Asking fo
 
 For a review, start at [D05](docs/map.md#d05). For a rollout, go to [D08](docs/map.md#d08). For a decision about funding the next pilot, see [D10](docs/map.md#d10).
 
-The [offline atlas](docs/atlas.html) lets you filter by role, test or symptom. On GitHub, choose **Download raw file** and open the saved HTML in a browser.
+The [offline guide](docs/atlas.html) lets you filter by role, test or symptom. On GitHub, choose **Download raw file** and open the saved HTML in a browser.
 
 ```mermaid
 mindmap

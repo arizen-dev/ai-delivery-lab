@@ -2,7 +2,7 @@
 <html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
-<title>AI-Assisted Software Delivery · Decision atlas</title>
+<title>AI-Assisted Software Delivery · Offline guide</title>
 <style>
 :root{color-scheme:light;--bg:#f4f6f7;--paper:white;--ink:#132d40;--sub:#415e70;--line:#bdcdd5;--accent:#006960;--wash:#def3ec;--focus:#bc5100}
 @media(prefers-color-scheme:dark){:root:not(.light){color-scheme:dark;--bg:#0e1c27;--paper:#162b38;--ink:#edf5ff;--sub:#b9cfdd;--line:#486575;--accent:#80e1cd;--wash:#16433f;--focus:#ffc068}}
@@ -48,12 +48,12 @@ article [data-type] p:last-child{margin-bottom:.5rem}
 @media(max-width:540px){article{padding:14px}article img{max-width:100%}header .row a{padding:.2rem 0}}
 @media print{article{break-inside:auto;break-before:page;border:0;padding:0}img{max-width:300px;max-height:70vh;object-fit:contain;break-inside:avoid}h2,summary{break-after:avoid}header,pre,.limit{break-inside:avoid}article h2:focus{outline:none}}
 </style>
-<nav aria-label="Project summaries"><a href="#ai-delivery-lab" aria-current="page">AI SDLC &amp; Org</a> <span aria-hidden="true">↔</span> <a href="#retrieval-replay">RAG &amp; Evidence</a> <span aria-hidden="true">↔</span> <a href="#agent-engineering-lab">Agent Runtime</a></nav>
+<nav aria-label="Project summaries"><strong>Three guides</strong> <a href="#ai-delivery-lab" aria-current="page">AI SDLC &amp; Org</a> <span aria-hidden="true">↔</span> <a href="#retrieval-replay">RAG &amp; Evidence</a> <span aria-hidden="true">↔</span> <a href="#agent-engineering-lab">Agent Runtime</a></nav>
 <header><h1>AI-Assisted Software Delivery</h1>
 <h2>A pull request goes green on retry. Did the change fix the problem, or did fewer tests run?</h2>
 <p>Compare the patch with the checks that ran. Follow the build to each team, then check whether the pilot saved work.</p>
 <p class="row"><a href="#D05">Inspect the patch and reports</a><a href="#D08">Check a release</a><a href="#D10">Compare teams</a></p>
-<p>Choose a decision below or try the local Python check with fictional team records.</p>
+<p>Check a release for two fictional teams. The Python check runs locally.</p>
 <details><summary>Try it in 60 seconds</summary>
 <p>Two teams have a fresh approval and a passing scan for the same build. Can both ship it?</p>
 <p>From the project root on Linux with Python 3.12, run this without installing anything.</p>
