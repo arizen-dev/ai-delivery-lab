@@ -12,7 +12,7 @@ To [investigate the green retry in five minutes](LEARN.md), compare the tests th
 
 **Leads** [Decide whether to expand](docs/adoption.md) · **Builders** [Inspect a real test failure](TRACE.md#review-a-real-test-only-fix) · **Operators** [Recover after a timeout](docs/release.md#recover-after-a-timeout)
 
-[Ten decisions](#ten-decisions) · [Offline guide](docs/atlas.html) · All Python checks run locally.
+[Where does AI make sense in software delivery?](docs/where-ai-helps.md) · [Ten decisions](#ten-decisions) · [Offline guide](docs/atlas.html) · All Python checks run locally.
 
 <a id="quickstart"></a>
 

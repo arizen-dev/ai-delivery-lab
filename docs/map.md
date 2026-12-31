@@ -1,6 +1,6 @@
 # Engineering map · AI in software delivery
 
-[Design a delivery process](factory.md) · [Check a release in 60 seconds](../README.md#try-it-in-60-seconds) · [Follow a release](../FIELD_GUIDE.md) · [Record a decision](../FIELD_GUIDE.md#team-decision-record)
+[Where does AI make sense in software delivery?](where-ai-helps.md) · [Design a delivery process](factory.md) · [Check a release in 60 seconds](../README.md#try-it-in-60-seconds) · [Follow a release](../FIELD_GUIDE.md) · [Record a decision](../FIELD_GUIDE.md#team-decision-record)
 
 ## Ten decisions
 
